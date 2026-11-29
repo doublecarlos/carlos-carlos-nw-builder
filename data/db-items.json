@@ -1398,6 +1398,18 @@
     "allowedClass": ["wizard"]
   },
   {
+    "id": "arcanist-s-hungry-hex",
+    "name": "Arcanist's Hungry Hex",
+    "filter": "artifact",
+    "quality": "mythic",
+    "il": 2600,
+    "power": 1950,
+    "acc": 1950,
+    "ca": 1950,
+    "combined_rating": 2210,
+    "gameIds": ["Artifact_M34_Arcanist_Seal_R5"]
+  },
+  {
     "id": "arma-egg-on",
     "name": "Arma-Egg-On",
     "filter": "artifact",
@@ -3668,6 +3680,18 @@
     "bonuses": ["paragon-exclusive"]
   },
   {
+    "id": "dragonbone-blades",
+    "name": "Dragonbone Blades",
+    "filter": "artifact",
+    "quality": "mythic",
+    "il": 1200,
+    "acc": 900,
+    "strike": 900,
+    "severity": 900,
+    "combined_rating": 1020,
+    "gameIds": ["Artifact_Dragonboneblades_R5"]
+  },
+  {
     "id": "drizzt",
     "name": "Drizzt",
     "filter": "group_buff",
@@ -4199,6 +4223,19 @@
     "tags": ["exclusive:thaumaturge"]
   },
   {
+    "id": "galvan-core-aetherion",
+    "name": "Galvan Core (Aetherion)",
+    "filter": "companion_power",
+    "quality": "celestial",
+    "il": 900,
+    "strike_p": 0.063,
+    "outgoing_damage": 0.027,
+    "combined_rating": 900,
+    "gameIds": ["Pet_M34_Aetherion_Player_Bonus"],
+    "longDescription": "Aetherion companion power.",
+    "tags": ["companion_power:offense", "companion_power:utility"]
+  },
+  {
     "id": "generic-companion",
     "name": "Generic Companion",
     "filter": "companion",
@@ -4471,6 +4508,18 @@
     "name": "Healer's Influence (Greater)",
     "filter": "group_buff",
     "bonuses": ["healer-s-influence-greater-2"]
+  },
+  {
+    "id": "heart-of-the-volcano",
+    "name": "Heart of the Volcano",
+    "filter": "artifact",
+    "quality": "mythic",
+    "il": 1800,
+    "awareness": 1350,
+    "crit_avoid": 1350,
+    "stamina_regen": 0.15,
+    "combined_rating": 1530,
+    "gameIds": ["Artifact_M29_Volcano_Heart_R5"]
   },
   {
     "id": "hero-soul-forte-celestial",
@@ -7888,6 +7937,20 @@
     "bonuses": ["m33-tactical-reserves"]
   },
   {
+    "id": "m33-wintermarked-war-totem",
+    "name": "M33 Wintermarked War Totem",
+    "filter": "gear_weapon_offhand",
+    "quality": "mythic",
+    "il": 5800,
+    "ca": 2320,
+    "strike": 3480,
+    "defense": 2030,
+    "combined_rating": 5220,
+    "gameIds": ["Secondary_M33_Greatweapon_S-tier"],
+    "allowedClass": ["barbarian"],
+    "bonuses": ["m33-chilling-flow-mythic"]
+  },
+  {
     "id": "m34-armor-critical-severity-900-to-5400",
     "name": "Critical Severity (M34+, 900 to 5400)",
     "filter": "modification_armor",
@@ -9098,6 +9161,18 @@
     "allowedClass": ["bard"],
     "tags": ["exclusive:songblade"],
     "bonuses": ["paragon-exclusive"]
+  },
+  {
+    "id": "mythallar-fragment",
+    "name": "Mythallar Fragment",
+    "filter": "artifact",
+    "quality": "mythic",
+    "il": 1200,
+    "acc": 900,
+    "ca": 1800,
+    "stamina_regen": 0.15,
+    "combined_rating": 960,
+    "gameIds": ["Artifact_M22_Zone_R5"]
   },
   {
     "id": "mythic-bregan-chest",
@@ -11800,6 +11875,7 @@
     "il": 900,
     "ca_p": 0.09,
     "combined_rating": 900,
+    "gameIds": ["Pet_Gargoyle_Def_Player_Bonus"],
     "longDescription": "Staldorf companion power.",
     "tags": ["companion_power:offense"]
   },
