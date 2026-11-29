@@ -141,7 +141,15 @@ const single: Bonus = {
   grants: [{ stats: { power: 1 }, scale: { formula: "$stacks" } }],
 };
 
-const bonuses = [pack, curse, swift, gated, breaker, shared, single];
+/** Scaled by one scaler alone, whose result is the scaler's own multiplier. */
+const lone: Bonus = {
+  id: "lone",
+  grants: [
+    { stats: { power: 100 }, scale: { formula: 'scaler("scalers.enc")' } },
+  ],
+};
+
+const bonuses = [pack, curse, swift, gated, breaker, shared, single, lone];
 
 const items: Item[] = [
   ...bonuses.map((bonus) => ({
@@ -520,5 +528,14 @@ describe("the inspector's formula lines", () => {
       result: "0.7",
       failed: false,
     });
+  });
+
+  // A lone scaler's result is the scaler itself, so it reads as the percent the hover card
+  // and the parameter row show, not as the raw multiplier.
+  it("shows a lone scaler's result as a percent", () => {
+    const result = resolve(buildWith(["lone-ring"]));
+    const bonus = result.bonuses.find((b) => b.id === "lone")!;
+    const [grant] = grantFormulas(bonus, result.context, testDb.slots);
+    expect(grant.lines[0].result).toBe("40%");
   });
 });

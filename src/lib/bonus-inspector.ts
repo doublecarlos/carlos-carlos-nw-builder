@@ -2,7 +2,7 @@
 import { bonusContext, isHiddenBonus } from "../engine/bonus";
 import {
   explainFormula,
-  formatNumber,
+  formulaFormat,
   formulaLabel,
   parseFormula,
 } from "../engine/formula";
@@ -113,7 +113,9 @@ function formulaLine(
 ): FormulaLine {
   const { parts, substituted, result } = explainFormula(ref.formula, ctx);
   const label = formulaLabel(ref, ctx);
-  const value = result.ok ? formatNumber(result.value) : result.error;
+  const value = result.ok
+    ? formulaFormat(ref, ctx)(result.value)
+    : result.error;
   return {
     title: label && label !== title ? `${title} (${label})` : title,
     parts: parts.map(({ text, read, label: readLabel }) => {
