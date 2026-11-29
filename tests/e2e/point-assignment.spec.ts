@@ -175,20 +175,17 @@ test.describe("point_assignment Ctrl+click steppers", () => {
 // the trigger is one row's item-name label instead of the whole row, since a point_assignment
 // row has several items, not one.
 //
-// Each test scrolls the row into view before hovering: the Boons section sits well below the
-// fold, so `locator.hover()` would otherwise auto-scroll to it as part of the hover action --
-// and useHoverCard.ts's own onScroll listener (correctly, for a *real* user scrolling away)
-// cancels any pending hover-open timer on every scroll, including that auto-scroll, racing
-// the card closed before it ever opens.
+// Each test hovers through `hoverForCard`: the Boons section sits well below the fold, and a
+// hover that scrolls to it would trip useHoverCard.ts's close-on-scroll, which cancels the
+// pending card as it should for a user scrolling away.
 test.describe("point_assignment hover card", () => {
   test("hovering an item's label shows its card, with the row's own label", async ({
     page,
   }) => {
     await openTier1(page);
     const row = slotRow(page, SLOT_ID);
-    await row.scrollIntoViewIfNeeded();
 
-    await assignmentLabel(row, POWER_ID).hover();
+    await hoverForCard(page, assignmentLabel(row, POWER_ID));
 
     const card = page.getByTestId("item-card");
     await expect(card.getByTestId("item-card-name")).toHaveText(POWER_NAME);
@@ -203,7 +200,7 @@ test.describe("point_assignment hover card", () => {
     await row.scrollIntoViewIfNeeded();
     await expect(assignmentInput(row, POWER_ID)).toHaveValue("0");
 
-    await assignmentLabel(row, POWER_ID).hover();
+    await hoverForCard(page, assignmentLabel(row, POWER_ID));
 
     await expect(
       page.getByTestId("item-card").getByTestId("item-card-name"),
@@ -236,7 +233,7 @@ test.describe("point_assignment hover card", () => {
     await row.scrollIntoViewIfNeeded();
     const card = page.getByTestId("item-card");
 
-    await assignmentLabel(row, POWER_ID).hover();
+    await hoverForCard(page, assignmentLabel(row, POWER_ID));
     await expect(card).toBeVisible();
 
     await page.mouse.move(0, 0);

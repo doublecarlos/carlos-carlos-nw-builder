@@ -14,10 +14,14 @@ const infoButton = (page: import("@playwright/test").Page) =>
 const tooltip = (page: import("@playwright/test").Page) =>
   page.getByTestId("tooltip");
 
-/** Focus as the keyboard gives it: a key goes down first, as with Tab, so the browser counts
- *  the focus that follows as `:focus-visible`. A bare `focus()` after a click does not. */
+// The keyboard focus tests run in Firefox too: whether a focus counts as `:focus-visible` is
+// each engine's own heuristic, and the tooltip opens on it.
+
+/** Focus as the keyboard gives it: Tab goes down first, so the browser counts the focus that
+ *  follows as `:focus-visible`. Firefox only does so after a navigation key, not after any key
+ *  as Chromium does. A bare `focus()` after a click does not count in either. */
 async function keyboardFocus(target: import("@playwright/test").Locator) {
-  await target.page().keyboard.press("Shift");
+  await target.page().keyboard.press("Tab");
   await target.focus();
 }
 
@@ -33,67 +37,79 @@ test("a tooltip opens on hover and closes when the pointer leaves", async ({
   await expect(tooltip(page)).toBeHidden();
 });
 
-test("a tooltip opens on keyboard focus, which `title` never did", async ({
-  page,
-}) => {
-  await openBuilder(page);
+test(
+  "a tooltip opens on keyboard focus, which `title` never did",
+  { tag: "@cross-browser" },
+  async ({ page }) => {
+    await openBuilder(page);
 
-  await keyboardFocus(infoButton(page));
+    await keyboardFocus(infoButton(page));
 
-  await expect(tooltip(page)).toBeVisible();
-});
+    await expect(tooltip(page)).toBeVisible();
+  },
+);
 
-test("focus a script gives after a click opens no tooltip", async ({
-  page,
-}) => {
-  await openBuilder(page);
-  await page.getByTestId("app-header").click({ position: { x: 5, y: 5 } });
+test(
+  "focus a script gives after a click opens no tooltip",
+  { tag: "@cross-browser" },
+  async ({ page }) => {
+    await openBuilder(page);
+    await page.getByTestId("app-header").click({ position: { x: 5, y: 5 } });
 
-  // What a modal does on close, handing focus back to the control that opened it.
-  await infoButton(page).focus();
+    // What a modal does on close, handing focus back to the control that opened it.
+    await infoButton(page).focus();
 
-  await expect(infoButton(page)).toBeFocused();
-  await expect(tooltip(page)).toHaveCount(0);
-});
+    await expect(infoButton(page)).toBeFocused();
+    await expect(tooltip(page)).toHaveCount(0);
+  },
+);
 
-test("Escape dismisses a tooltip", async ({ page }) => {
-  await openBuilder(page);
+test(
+  "Escape dismisses a tooltip",
+  { tag: "@cross-browser" },
+  async ({ page }) => {
+    await openBuilder(page);
 
-  await keyboardFocus(infoButton(page));
-  await expect(tooltip(page)).toBeVisible();
+    await keyboardFocus(infoButton(page));
+    await expect(tooltip(page)).toBeVisible();
 
-  await page.keyboard.press("Escape");
+    await page.keyboard.press("Escape");
 
-  await expect(tooltip(page)).toBeHidden();
-});
+    await expect(tooltip(page)).toBeHidden();
+  },
+);
 
-test("the tooltip describes its trigger while open", async ({ page }) => {
-  await openBuilder(page);
-  const button = infoButton(page);
+test(
+  "the tooltip describes its trigger while open",
+  { tag: "@cross-browser" },
+  async ({ page }) => {
+    await openBuilder(page);
+    const button = infoButton(page);
 
-  await keyboardFocus(button);
+    await keyboardFocus(button);
 
-  await expect(tooltip(page)).toBeVisible();
+    await expect(tooltip(page)).toBeVisible();
 
-  // Described-by, not labeled-by: it explains the control rather than naming it. The two ids
-  // are compared inside the page rather than through a local, both because the linkage is the
-  // actual claim and because a `const x = await locator.getAttribute(...)` local is what
-  // eslint-plugin-playwright's `prefer-web-first-assertions` autofix mistakes for a locator.
-  const linked = await page.evaluate(() => {
-    const trigger = document.querySelector("[aria-describedby]");
-    const bubble = document.querySelector('[data-testid="tooltip"]');
-    return (
-      !!trigger &&
-      !!bubble &&
-      trigger.getAttribute("aria-describedby") === bubble.id
-    );
-  });
-  expect(linked).toBe(true);
+    // Described-by, not labeled-by: it explains the control rather than naming it. The two ids
+    // are compared inside the page rather than through a local, both because the linkage is the
+    // actual claim and because a `const x = await locator.getAttribute(...)` local is what
+    // eslint-plugin-playwright's `prefer-web-first-assertions` autofix mistakes for a locator.
+    const linked = await page.evaluate(() => {
+      const trigger = document.querySelector("[aria-describedby]");
+      const bubble = document.querySelector('[data-testid="tooltip"]');
+      return (
+        !!trigger &&
+        !!bubble &&
+        trigger.getAttribute("aria-describedby") === bubble.id
+      );
+    });
+    expect(linked).toBe(true);
 
-  await page.keyboard.press("Escape");
-  // A stale pointer at a removed element says nothing, so the attribute goes with the bubble.
-  await expect(button).not.toHaveAttribute("aria-describedby", /./);
-});
+    await page.keyboard.press("Escape");
+    // A stale pointer at a removed element says nothing, so the attribute goes with the bubble.
+    await expect(button).not.toHaveAttribute("aria-describedby", /./);
+  },
+);
 
 test("scrolling any panel dismisses an open tooltip", async ({ page }) => {
   await openBuilder(page);

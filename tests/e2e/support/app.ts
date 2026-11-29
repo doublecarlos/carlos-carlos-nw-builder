@@ -195,11 +195,27 @@ export async function chooseItem(page: Page, slotId: string, itemName: string) {
  * target scrolled into view first, since the card closes on any scroll and a hover that has to
  * scroll would close what it just opened, and the pointer parked outside beforehand, since the
  * card opens on `mouseenter` and a pointer a previous click left inside would fire nothing.
+ *
+ * The scroll is the hover's own, done by a trial hover: Firefox's driver places a target
+ * differently from `scrollIntoViewIfNeeded` and scrolls again on the real hover. A frame then
+ * passes so the scroll event lands before the pointer arrives, as it would for a user.
  */
 export async function hoverForCard(page: Page, target: Locator) {
   await target.scrollIntoViewIfNeeded();
+  await target.hover({ trial: true });
+  await nextFrame(page);
   await page.mouse.move(0, 0);
   await target.hover();
+}
+
+/** Resolves after the page renders a frame, by which point pending scroll events have fired. */
+export async function nextFrame(page: Page) {
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve) =>
+        requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+      ),
+  );
 }
 
 /** Picks a class in `options.class`, which is an ordinary item_picker over `class`-tagged
