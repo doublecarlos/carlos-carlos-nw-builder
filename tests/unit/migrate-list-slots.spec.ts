@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import {
   migrateListSlots,
   migratePresetListSlots,
-} from "../../src/storage/migrate-list-slots";
+} from "../../src/storage/migrations/format/list-slots";
 import * as storage from "../../src/storage/storage";
 import type { SectionPreset } from "../../src/types";
 

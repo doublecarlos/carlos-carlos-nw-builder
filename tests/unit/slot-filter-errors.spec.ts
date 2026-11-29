@@ -4,7 +4,7 @@
 import { describe, it, expect } from "vitest";
 import * as db from "../../src/data/db";
 import * as engine from "../../src/engine/engine";
-import { migrateItemIds } from "../../src/storage/migrate-item-ids";
+import { migrateItemIds } from "../../src/storage/migrations/catalog/item-ids";
 import { rowSlotId } from "../../src/lib/item-picker-list";
 import { NW_SCHEMA } from "../../src/data/data";
 import type { Build, Item, SlotsData } from "../../src/types";

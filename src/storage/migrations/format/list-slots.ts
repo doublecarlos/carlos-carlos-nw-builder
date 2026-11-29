@@ -1,12 +1,9 @@
-// Renaming what a pre-`item_picker_list` build stored onto the rows those lists expand into.
-//
-// Called from `normalize`/`normalizeLayer`, so every door a build or layer arrives through --
-// IndexedDB, an import, a bundle, a share link -- is covered by one pass. Idempotent: no id it
-// produces is one it renames.
-import { rowSlotId } from "../lib/item-picker-list";
-import { mapSlotIds } from "../lib/slot-fields";
-import type { SlotData } from "../lib/slot-fields";
-import type { CatalogOverlay, SectionPreset } from "../types";
+// Moves what a build stored in the fixed slots onto the `item_picker_list` rows that replaced
+// them. Idempotent: no id it produces is one it renames.
+import { rowSlotId } from "../../../lib/item-picker-list";
+import { mapSlotIds } from "../../../lib/slot-fields";
+import type { SlotData } from "../../../lib/slot-fields";
+import type { CatalogOverlay, SectionPreset } from "../../../types";
 
 /** The fixed slots each list replaced, in the order they were authored. A record of what
  * shipped rather than a view of `data/slots.json`: relabeling or reordering a list slot must
@@ -75,9 +72,12 @@ function moveKeys<T>(
  * No row counts come back -- `normalize`'s own `rowCounts` already grows a list to cover every
  * row its stored keys name, and compaction leaves those keys contiguous.
  */
-export function migrateListSlots(stored: SlotData): SlotData {
+export function migrateListSlots<T extends SlotData>(stored: T): T {
   const renames = renamesFor((slotId) => Boolean(stored.choices?.[slotId]));
-  return mapSlotIds(stored, (slotId) => renamedTo(slotId, renames));
+  return {
+    ...stored,
+    ...mapSlotIds(stored, (slotId) => renamedTo(slotId, renames)),
+  };
 }
 
 /**

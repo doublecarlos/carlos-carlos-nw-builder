@@ -14,7 +14,7 @@ import {
   migrateItemIds,
   migrateSlotItem,
   replacements,
-} from "../storage/migrate-item-ids";
+} from "../storage/migrations/catalog/item-ids";
 import { getPath, setPath } from "../lib/build-path";
 import { booleanLabel } from "../lib/boolean-label";
 import { deepEqual } from "../lib/deep-equal";

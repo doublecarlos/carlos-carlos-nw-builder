@@ -11,28 +11,18 @@
 
 import { NW_SLOTS, NW_CATALOG_VERSION } from "../data/data";
 import * as catalog from "../data/catalog";
-import { fromData as baseDb, itemPublishing } from "../data/db";
+import { fromData as baseDb } from "../data/db";
 import * as idb from "./idb";
 import { APP_COMMIT, APP_NAME, HOMEPAGE_URL } from "../lib/app-info";
 import { getPath, setPath } from "../lib/build-path";
 import { deepEqual } from "../lib/deep-equal";
 import { readFolder, repairFolderTree } from "../lib/folder-tree";
 import { storedListRows } from "../lib/item-picker-list";
-import { migrateOccurrenceInputs } from "./migrate-occurrences";
-import { migratePresetSettings, migrateSettings } from "./migrate-values";
-import { REQUIRED_SLOT_IDS } from "../lib/demo-slots";
+import { coerceSettings } from "./migrations/format/settings-layout";
 import type { SlotData } from "../lib/slot-fields";
-import {
-  migrateListSlots,
-  migrateOverlayListSlots,
-} from "./migrate-list-slots";
-import {
-  applyContextWrites,
-  migrateOverlayScenarioFlags,
-  migrateRetiredInputs,
-  migrateScenarioFlags,
-  withoutScenarioRows,
-} from "./migrate-scenario-flags";
+import { migrateBuild, migrateOverlay } from "./migrations/format";
+import { applyContextWrites } from "./migrations/format/stored-state";
+import type { StoredState } from "./migrations/format/stored-state";
 import { toRaw } from "vue";
 import pkg from "../../package.json";
 import { showNotice } from "../stores/notice";
@@ -313,25 +303,25 @@ const rowCounts = (
   return out;
 };
 
-/**
- * Builds saved before the class became an `item_picker` pick stored the class as a bare
- * `context.class` string. The value lives in `choices` like any other pick now, and is
- * published back into the context by the equipped class item, so an old build migrates by
- * looking up whichever item publishes the class it used to name.
- *
- * Leaves `context.class` in place rather than deleting it: it is inert (nothing reads it any
- * more, and a published value wins regardless), and dropping it would make the migration lossy
- * for a stored class that has no item to resolve to.
- */
-function migrateClassToChoice(
-  choices: Record<string, string>,
-  context: Record<string, unknown>,
-): Record<string, string> {
-  const stored = context.class;
-  const slotId = REQUIRED_SLOT_IDS.class.id;
-  if (choices[slotId] || typeof stored !== "string" || !stored) return choices;
-  const itemId = itemPublishing(baseDb(), "class", stored);
-  return itemId ? { ...choices, [slotId]: itemId } : choices;
+/** `raw` coerced into the shape the migrations take. `base` seeds `assignments`. */
+export function coerceStored(
+  raw: Record<string, unknown>,
+  base: Build = defaultBuild(),
+): StoredState {
+  const settings = coerceSettings(raw.values, raw.bonusValues);
+  return {
+    choices: strings(raw.choices),
+    values: settings.values,
+    bonusValues: settings.bonusValues,
+    assignments: nestedNumbers(raw.assignments, base.assignments),
+    disabledSlots: offSlots(raw.disabledSlots),
+    listRows: numbers(raw.listRows),
+    // A copy of its own, so the steps and later in-place writes at any dotted path never reach
+    // an object the input owns.
+    context: isPlain(raw.context) ? structuredClone(raw.context) : {},
+    contextWrites: [],
+    retired: { values: raw.values, occurrenceInputs: raw.occurrenceInputs },
+  };
 }
 
 /**
@@ -347,11 +337,6 @@ export function normalize(
   const base = defaultBuild();
   if (!isPlain(raw)) return base;
 
-  // A copy of its own, so the passes below and later in-place writes at any dotted path never
-  // reach an object the input owns.
-  const context: Record<string, unknown> = isPlain(raw.context)
-    ? structuredClone(raw.context)
-    : {};
   const compare = isPlain(raw.compare) ? raw.compare : {};
 
   // The catalog a download embeds (see `Build.catalog`). Coerced like the rest of the build so
@@ -369,24 +354,8 @@ export function normalize(
       ) as Build["downloaded"])
     : undefined;
 
-  const settings = migrateSettings(raw.values, raw.bonusValues);
-
-  // The retired fixed slots onto list rows, the scenario flag rows onto shared inputs, then the
-  // retired private inputs onto their replacements. The last two take all three maps at once, so
-  // a moved pick keeps its magnitudes and repetition counts.
-  const scenario = migrateScenarioFlags(
-    migrateListSlots({
-      choices: migrateClassToChoice(strings(raw.choices), context),
-      values: settings.values,
-      assignments: nestedNumbers(raw.assignments, base.assignments),
-      disabledSlots: offSlots(raw.disabledSlots),
-    }),
-  );
-  const stored = scenario.stored;
-  const retired = migrateRetiredInputs(
-    stored.choices,
-    migrateOccurrenceInputs(raw.occurrenceInputs, settings.bonusValues),
-  );
+  const stored = migrateBuild(coerceStored(raw, base));
+  const { context } = stored;
 
   const normalizedContext = {
     ...base.context,
@@ -409,7 +378,7 @@ export function normalize(
       ...(isPlain(context.forte) ? context.forte : {}),
     },
   };
-  applyContextWrites(normalizedContext, [...scenario.flags, ...retired.values]);
+  applyContextWrites(normalizedContext, stored.contextWrites);
   // A scaler parameter is validated rather than passed through like class/role: it multiplies
   // whole stat lines, so a `NaN` from a truncated write or hand-edited export would spread to
   // every downstream stage instead of staying in one field. Floored at 0 because a negative
@@ -433,18 +402,14 @@ export function normalize(
     id: keepId && typeof raw.id === "string" && raw.id ? raw.id : base.id,
     name:
       typeof raw.name === "string" && raw.name.trim() ? raw.name : base.name,
-    choices: retired.choices,
+    choices: stored.choices,
     // No seeded defaults to fall back on (unlike `assignments`, which seeds every
     // point_assignment row's every item up front): an absent value reads as its config's
     // `default` (`readInput`).
     values: stored.values,
-    bonusValues: retired.bonusValues,
+    bonusValues: stored.bonusValues,
     assignments: stored.assignments,
-    listRows: rowCounts(
-      withoutScenarioRows(numbers(raw.listRows)),
-      base.listRows,
-      stored,
-    ),
+    listRows: rowCounts(stored.listRows, base.listRows, stored),
     disabledSlots: stored.disabledSlots,
     // `context`'s pass-through fields (class/role/damageType) are not individually
     // validated -- the result is only knowable-safe by construction, not by the type
@@ -579,14 +544,7 @@ function migrateDownloaded(
 /** Coerces and migrates a stored overlay, the way a layer or a build's embedded catalog holds
  *  one. */
 export function normalizeLayerOverlay(raw: unknown): CatalogOverlay {
-  const overlay = migrateOverlayScenarioFlags(
-    migrateOverlayListSlots(catalog.normalizeOverlay(raw)),
-  );
-  const sectionPresets: CatalogOverlay["sectionPresets"] = {};
-  for (const [id, preset] of Object.entries(overlay.sectionPresets)) {
-    sectionPresets[id] = preset ? migratePresetSettings(preset) : preset;
-  }
-  return { ...overlay, sectionPresets };
+  return migrateOverlay(catalog.normalizeOverlay(raw));
 }
 
 /** Tolerant coercion, same spirit as `normalize`. */

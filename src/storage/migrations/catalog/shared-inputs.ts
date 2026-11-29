@@ -1,31 +1,25 @@
-// Moving stored input values the catalog relocated: a bonus input promoted to a shared input
-// lands on the shared slot's path, and a shared input demoted back to a reader's own input
-// lands on that reader.
+// Moves stored input values the catalog relocated, between a bonus input and the shared input
+// it was promoted to or demoted from. Runs wherever a build meets its catalog.
 //
-// Not part of `normalize`, like migrate-item-ids.ts: the moves are read off the composed
-// catalog, which `normalize` cannot see. Unlike that one it needs no player decision, so the
-// builds store runs it wherever a build meets its catalog.
-//
-// Every migration is one primitive, a move: copy the value at a source to each target that
-// holds nothing, then clear the source unless something still reads it. A value never changes
-// meaning in place, so a move never overwrites and a source it clears is dead. Idempotent: a
-// second run finds the sources empty or the targets full.
-import { getPath, setPath } from "../lib/build-path";
+// Each move copies a source to every empty target, then clears the source unless something
+// still reads it, so it never overwrites. Idempotent: a second run finds sources empty or
+// targets full.
+import { getPath, setPath } from "../../../lib/build-path";
 import {
   bonusInputAddress,
   storedInput,
   writeInput,
-} from "../lib/build-inputs";
-import { expandSlots } from "../lib/item-picker-list";
-import { isDisabled } from "../lib/slot-toggle";
-import { isSharedRef } from "../engine/shared-inputs";
+} from "../../../lib/build-inputs";
+import { expandSlots } from "../../../lib/item-picker-list";
+import { isDisabled } from "../../../lib/slot-toggle";
+import { isSharedRef } from "../../../engine/shared-inputs";
 import type {
   Build,
   BuildParameterSlot,
   BuildSnapshot,
   Db,
   InputAddress,
-} from "../types";
+} from "../../../types";
 
 /** One relocated value. */
 export interface InputMove {

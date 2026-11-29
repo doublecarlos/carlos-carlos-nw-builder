@@ -456,7 +456,7 @@ export function publishedValue(
 /**
  * The id of the item that publishes `value` at `path` -- the inverse lookup, for translating
  * an outside identifier into the item that now stands for it: a game import's class name, or
- * a pre-migration build's stored `context.class` (storage.ts's `migrateClassToChoice`).
+ * a pre-migration build's stored `context.class` (`migrateClassToChoice`).
  */
 export function itemPublishing(
   db: Db,

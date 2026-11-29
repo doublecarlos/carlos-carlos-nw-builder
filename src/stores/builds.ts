@@ -30,7 +30,7 @@ import {
   unpackNotice,
   type UnpackedCatalog,
 } from "./buildCatalog";
-import { migrateSharedInputs } from "../storage/migrate-shared-inputs";
+import { migrateSharedInputs } from "../storage/migrations/catalog/shared-inputs";
 import {
   clearSlotContents,
   pruneUnavailableSlots,

@@ -15,7 +15,7 @@ import {
   migrateItemIds,
   migrateSlotItem,
   replacements,
-} from "../../src/storage/migrate-item-ids";
+} from "../../src/storage/migrations/catalog/item-ids";
 import { optionsFromItems } from "../../src/lib/param-options";
 import { NW_SCHEMA } from "../../src/data/data";
 import type { Build, Item, SlotsData } from "../../src/types";

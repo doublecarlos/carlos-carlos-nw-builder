@@ -1,23 +1,18 @@
-// Rewriting a build's stored item ids onto the items that superseded them (`Item.replacedBy`).
-//
-// Not part of `normalize`, unlike migrate-list-slots.ts's slot renames: that table is a frozen
-// record of what shipped, while this one is a view of the composed catalog, which varies per
-// build and which `normalize` cannot see. Runs only when the player accepts the offer.
-//
-// Pure and idempotent: an id it produces is one nothing supersedes.
-import { retiredChoices } from "../data/db";
-import { getPath, setPath } from "../lib/build-path";
-import { writeTypedValues, type TypedValues } from "../lib/build-inputs";
-import { parseRowSlotId } from "../lib/item-picker-list";
-import { bonusStatConfigs } from "../engine/inputs";
-import { privateInputs } from "../engine/shared-inputs";
+// Rewrites stored item ids onto the items that superseded them (`Item.replacedBy`), when the
+// player accepts the offer. Idempotent: no id it produces is superseded.
+import { retiredChoices } from "../../../data/db";
+import { getPath, setPath } from "../../../lib/build-path";
+import { writeTypedValues, type TypedValues } from "../../../lib/build-inputs";
+import { parseRowSlotId } from "../../../lib/item-picker-list";
+import { bonusStatConfigs } from "../../../engine/inputs";
+import { privateInputs } from "../../../engine/shared-inputs";
 import type {
   BonusValues,
   Build,
   BuildContext,
   Db,
   SlotValues,
-} from "../types";
+} from "../../../types";
 
 /** Every stored id in `build` that `db` now resolves to a different item, old id to new. */
 export function replacements(db: Db, build: Build): Map<string, string> {
