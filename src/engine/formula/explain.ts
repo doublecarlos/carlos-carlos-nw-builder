@@ -81,12 +81,14 @@ export function formulaLabel(
   return formulaLabel(target, ctx, depth + 1) ?? read.name;
 }
 
-/** Formats a value in the units of the input a formula reads alone, else as a plain number. */
+/** Formats a value in the units of the input or scaler a formula reads alone, else as a plain
+ *  number. A scaler's multiplier reads as a percent, as its parameter row shows it. */
 export function formulaFormat(
   ref: FormulaRef,
   ctx: EvalContext,
 ): (value: number) => string {
   const read = singleRead(ref.formula);
+  if (read?.kind === "scaler") return pctInput;
   const input =
     read?.kind === "named" && namedKind(read.name, ctx) === "input"
       ? ctx.inputs?.get(read.name)

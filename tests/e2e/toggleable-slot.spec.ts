@@ -12,6 +12,7 @@ import {
   pickerInput,
   parkCursorOnRow,
   chooseItem,
+  hoverForCard,
 } from "./support/app";
 
 /** A shipped `toggleable` slot, an ordinary one and an empty toggleable one. */
@@ -90,6 +91,23 @@ test.describe("toggleable slot", () => {
 
     await expect(toggle(page, ELIXIR_SLOT)).toBeChecked();
     await expect(toggle(page, RING_SLOT)).toHaveCount(0);
+  });
+
+  // A click leaves focus on the checkbox. It opens no dropdown and takes no typing, so the
+  // card has nothing to cover and must still open.
+  test("a row's card still opens while focus sits on its checkbox", async ({
+    page,
+  }) => {
+    await openWithElixir(page);
+    const box = toggle(page, ELIXIR_SLOT);
+    await box.uncheck();
+    await box.check();
+    await expect(box).toBeFocused();
+
+    await hoverForCard(page, slotRow(page, ELIXIR_SLOT));
+    await expect(
+      page.locator(".itemcard").getByTestId("item-card-name"),
+    ).toHaveText(ELIXIR_NAME);
   });
 
   test("hides the box while the row is empty", async ({ page }) => {

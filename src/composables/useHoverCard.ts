@@ -26,6 +26,15 @@ export interface HoverPosition {
   itemId?: string;
 }
 
+/** A focused control the card could cover while it is in use: a text field or a dropdown. A
+ *  checkbox or radio opens nothing and takes no typing, so focus left on one after a click
+ *  does not hold the card back. */
+function takesEditing(el: Element | null): boolean {
+  if (el instanceof HTMLInputElement)
+    return el.type !== "checkbox" && el.type !== "radio";
+  return isFormControl(el);
+}
+
 /** Two targets name the same row when every field matches. */
 function sameTarget<T extends object>(a: T | null, b: T): boolean {
   if (!a) return false;
@@ -44,7 +53,7 @@ function sameTarget<T extends object>(a: T | null, b: T): boolean {
  *
  * The caller must wire `onFocusIn`/`onFocusOut` to the container's own `focusin`/`focusout` --
  * they can't be registered here via `addEventListener`, because `editing` has to turn on only
- * for a *real* form control (see `isFormControl`), and a plain `tabindex="-1"` row div
+ * for a control the card could cover (see `takesEditing`), and a plain `tabindex="-1"` row div
  * receiving programmatic focus (arrow-key nav, or a click that lands on non-focusable content
  * like a stat summary) must not count. Getting this distinction wrong is exactly what made the
  * card stop appearing until an unrelated gear change: `editing` used to latch true on *any*
@@ -226,7 +235,7 @@ export function useHoverCard<T extends object>(
   }
 
   function onFocusIn(event: FocusEvent) {
-    editing = isFormControl(event.target as Element | null);
+    editing = takesEditing(event.target as Element | null);
     stopHoverTimer();
     stopHoverTimerNow();
     if (!pinned.value) close();

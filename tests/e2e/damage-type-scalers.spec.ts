@@ -204,7 +204,8 @@ test("the inspector explains the collar's scale and links the scaler to its row"
   await entry.getByRole("button").first().click();
   const line = entry.getByTestId("bonus-formula-line");
   await expect(line).toContainText("Scale (Encounter damage):");
-  await expect(line).toContainText("= 0.4");
+  // A lone scaler reads as the percent its row and the hover card show.
+  await expect(line).toContainText("= 40%");
 
   await line
     .getByRole("button", { name: "Encounter damage", exact: true })
