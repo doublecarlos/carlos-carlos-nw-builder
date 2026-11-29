@@ -18,6 +18,7 @@ import {
   replacements,
 } from "../../src/storage/migrations/catalog/item-ids";
 import { optionsFromItems } from "../../src/lib/param-options";
+import { REPLACEMENT_DEPTH } from "../../src/lib/item-replacement";
 import { NW_SCHEMA } from "../../src/data/data";
 import type { Build, Item, SlotsData } from "../../src/types";
 
@@ -208,9 +209,11 @@ describe("replacedBy is an offer, not a redirect", () => {
     expect(dangling.get("a")?.id).toBe("a");
   });
 
-  it("does not hang on a cycle, and offers no self-swap", () => {
+  // A loop has no end to land on: any id the walk settled on would move again on the next.
+  it("offers nothing anywhere on a cycle, or on a tail running into one", () => {
     const cyclic = db.build(
       [
+        { id: "tail", name: "Tail", filter: "test_ring", replacedBy: "a" },
         { id: "a", name: "A", filter: "test_ring", replacedBy: "b" },
         { id: "b", name: "B", filter: "test_ring", replacedBy: "a" },
       ],
@@ -218,9 +221,28 @@ describe("replacedBy is an offer, not a redirect", () => {
       NW_SCHEMA,
       slotsData,
     );
-    // The walk stops rather than looping; whatever it lands on, it is never `a` itself, which
-    // would offer to migrate the item onto itself.
-    expect(cyclic.replacementFor("a")?.id).not.toBe("a");
+    for (const id of ["tail", "a", "b"])
+      expect(cyclic.replacementFor(id)).toBeNull();
+  });
+
+  // Past the cap the walk would stop partway and move again on the next pass.
+  it("offers nothing on a chain past the hop cap, and follows one at the cap", () => {
+    const chain = (hops: number) =>
+      db.build(
+        Array.from({ length: hops + 1 }, (_, i) => ({
+          id: `i${i}`,
+          name: `I${i}`,
+          filter: "test_ring",
+          ...(i < hops ? { replacedBy: `i${i + 1}` } : {}),
+        })),
+        [],
+        NW_SCHEMA,
+        slotsData,
+      );
+    expect(chain(REPLACEMENT_DEPTH).replacementFor("i0")?.id).toBe(
+      `i${REPLACEMENT_DEPTH}`,
+    );
+    expect(chain(REPLACEMENT_DEPTH + 1).replacementFor("i0")).toBeNull();
   });
 
   it("counts a retired id and its replacement separately against maxCopies", () => {
@@ -784,6 +806,20 @@ describe("validateReplacements", () => {
     expect(
       messages([{ id: "a", name: "A", filter: "f", replacedBy: "gone" }]),
     ).toEqual(['replacedBy "gone" does not exist']);
+  });
+
+  it("reports a chain past the hop cap, and passes one at the cap", () => {
+    const chain = (hops: number): Item[] =>
+      Array.from({ length: hops + 1 }, (_, i) => ({
+        id: `i${i}`,
+        name: `I${i}`,
+        filter: "f",
+        ...(i < hops ? { replacedBy: `i${i + 1}` } : {}),
+      }));
+    expect(messages(chain(REPLACEMENT_DEPTH))).toEqual([]);
+    expect(messages(chain(REPLACEMENT_DEPTH + 1))).toEqual([
+      `replacedBy chain runs past ${REPLACEMENT_DEPTH} hops`,
+    ]);
   });
 
   it("reports a cycle once per member", () => {
