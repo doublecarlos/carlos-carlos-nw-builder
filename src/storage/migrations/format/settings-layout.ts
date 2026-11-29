@@ -1,9 +1,14 @@
 // Moves settings out of the flat per-slot layout, where `values[slotId]` held an item's stats by
 // stat key and a bonus's by `bonusId:stat`. Item stats nest under `values[slotId].stat`; bonus
 // stats move to `bonusValues[bonusId].stat`. Idempotent: the nested layout passes through.
-import { NW_SLOTS } from "../data/data";
-import { parseRowSlotId } from "../lib/item-picker-list";
-import type { BonusValues, SectionPreset, SlotValues } from "../types";
+import { NW_SLOTS } from "../../../data/data";
+import { parseRowSlotId } from "../../../lib/item-picker-list";
+import type {
+  BonusValues,
+  CatalogOverlay,
+  SectionPreset,
+  SlotValues,
+} from "../../../types";
 
 export interface StoredSettings {
   values: Record<string, SlotValues>;
@@ -70,12 +75,27 @@ function slotRank(slotId: string): number {
   return row ? base + row.index / (row.index + 1) : base;
 }
 
-/** Coerces stored settings, migrating flat per-slot keys. When several slots hold a value for
- * one bonus stat, the first in slot order wins, and a value already in `bonusValues` wins over
- * both. */
-export function migrateSettings(
+/** Coerces stored settings in the nested layout, leaving flat keys to `migrateFlatSettings`. */
+export function coerceSettings(
   rawValues: unknown,
   rawBonusValues: unknown,
+): StoredSettings {
+  const values: Record<string, SlotValues> = {};
+  for (const [slotId, raw] of Object.entries(
+    isPlain(rawValues) ? rawValues : {},
+  )) {
+    if (!isPlain(raw)) continue;
+    const stat = numbers(raw.stat);
+    if (Object.keys(stat).length) values[slotId] = { stat };
+  }
+  return { values, bonusValues: bonusValuesOf(rawBonusValues) };
+}
+
+/** `settings` with the flat keys of `rawValues` moved in. A value already in `settings` wins;
+ * among slots holding one bonus stat, the first in slot order wins. */
+export function migrateFlatSettings(
+  rawValues: unknown,
+  settings: StoredSettings,
 ): StoredSettings {
   const values: Record<string, SlotValues> = {};
   const legacy: {
@@ -89,7 +109,7 @@ export function migrateSettings(
     isPlain(rawValues) ? rawValues : {},
   )) {
     if (!isPlain(raw)) continue;
-    const stat = numbers(raw.stat);
+    const stat = { ...settings.values[slotId]?.stat };
     for (const [key, value] of Object.entries(raw)) {
       const parsed = finite(value);
       if (key === "stat" || parsed === undefined) continue;
@@ -105,17 +125,29 @@ export function migrateSettings(
     }
     if (Object.keys(stat).length) values[slotId] = { stat };
   }
+  for (const [slotId, slotValues] of Object.entries(settings.values))
+    values[slotId] ??= slotValues;
 
-  const bonusValues = bonusValuesOf(rawBonusValues);
+  const bonusValues = { ...settings.bonusValues };
   legacy.sort((a, b) => slotRank(a.slotId) - slotRank(b.slotId));
   for (const { bonusId, stat, value } of legacy) {
-    const entry = (bonusValues[bonusId] ??= {});
-    entry.stat ??= {};
-    entry.stat[stat] ??= value;
+    const entry = bonusValues[bonusId];
+    if (entry?.stat?.[stat] !== undefined) continue;
+    bonusValues[bonusId] = {
+      ...entry,
+      stat: { ...entry?.stat, [stat]: value },
+    };
   }
 
   return { values, bonusValues };
 }
+
+/** Coerces stored settings, migrating flat per-slot keys. */
+export const migrateSettings = (
+  rawValues: unknown,
+  rawBonusValues: unknown,
+): StoredSettings =>
+  migrateFlatSettings(rawValues, coerceSettings(rawValues, rawBonusValues));
 
 /** `preset` with its settings migrated the way a build's are. */
 export function migratePresetSettings(preset: SectionPreset): SectionPreset {
@@ -131,4 +163,14 @@ export function migratePresetSettings(preset: SectionPreset): SectionPreset {
     ...(Object.keys(values).length ? { values } : {}),
     ...(Object.keys(bonusValues).length ? { bonusValues } : {}),
   };
+}
+
+/** An overlay's authored presets with their settings migrated. */
+export function migrateOverlaySettings(
+  overlay: CatalogOverlay,
+): CatalogOverlay {
+  const sectionPresets: CatalogOverlay["sectionPresets"] = {};
+  for (const [id, preset] of Object.entries(overlay.sectionPresets))
+    sectionPresets[id] = preset ? migratePresetSettings(preset) : preset;
+  return { ...overlay, sectionPresets };
 }

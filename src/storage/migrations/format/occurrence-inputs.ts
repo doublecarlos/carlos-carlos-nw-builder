@@ -1,7 +1,7 @@
 // Moves per-item occurrence counts (`occurrenceInputs[itemId][bonusId]`) onto the bonus inputs
 // that replaced them (`bonusValues[bonusId].input[key]`). Each retired occurrence config became
 // exactly one input with the same bounds and default, so only the bonus id matters.
-import type { BonusValues } from "../types";
+import type { BonusValues } from "../../../types";
 
 type Target = [input: string, type: "boolean" | "number"];
 

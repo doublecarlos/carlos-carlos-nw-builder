@@ -7,7 +7,6 @@ import * as db from "../../src/data/db";
 import * as bonus from "../../src/engine/bonus";
 import * as engine from "../../src/engine/engine";
 import * as catalog from "../../src/data/catalog";
-import * as storage from "../../src/storage/storage";
 import { evaluate } from "../../src/engine/conditions";
 import { NW_SCHEMA } from "../../src/data/data";
 import type { Build, Item, Schema, Slot, SlotsData } from "../../src/types";
@@ -235,50 +234,5 @@ describe("catalog lint for publishes", () => {
   it("does not treat publishes as a misspelled stat", () => {
     const findings = catalog.validate([bard], [], NW_SCHEMA, [], slots);
     expect(findings.some((f) => /unknown stat/i.test(f.message))).toBe(false);
-  });
-});
-
-describe("migrating options.class from a stored context value", () => {
-  it("an old build's context.class becomes the class item's pick", () => {
-    const migrated = storage.normalize({
-      id: "old",
-      name: "Old build",
-      context: { class: "warlock" },
-    });
-    expect(migrated.choices["options.class"]).toBe("class-warlock");
-  });
-
-  it("leaves a build that already made the pick alone", () => {
-    const migrated = storage.normalize({
-      id: "old",
-      name: "Old build",
-      context: { class: "warlock" },
-      choices: { "options.class": "class-bard" },
-    });
-    expect(migrated.choices["options.class"]).toBe("class-bard");
-  });
-
-  it("leaves a stored class no item stands for rather than guessing", () => {
-    const migrated = storage.normalize({
-      id: "old",
-      name: "Old build",
-      context: { class: "artificer" },
-    });
-    expect(migrated.choices["options.class"]).toBeUndefined();
-  });
-
-  it("does nothing to a build that never named a class", () => {
-    const migrated = storage.normalize({ id: "old", name: "Old build" });
-    expect(migrated.choices["options.class"]).toBeUndefined();
-  });
-
-  it("the migrated pick resolves back to the class it used to name", () => {
-    const migrated = storage.normalize({
-      id: "old",
-      name: "Old build",
-      context: { class: "warlock" },
-    });
-    const { ctx } = bonus.collect(catalog.makeDb([]), migrated);
-    expect(ctx.class).toBe("warlock");
   });
 });

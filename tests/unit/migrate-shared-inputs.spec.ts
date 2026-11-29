@@ -8,7 +8,7 @@ import { sameContent } from "../../src/storage/storage";
 import {
   migrateSharedInputs,
   promotionMoves,
-} from "../../src/storage/migrate-shared-inputs";
+} from "../../src/storage/migrations/catalog/shared-inputs";
 import type {
   Bonus,
   Build,

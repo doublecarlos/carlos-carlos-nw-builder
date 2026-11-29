@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { migrateOccurrenceInputs } from "../../src/storage/migrate-occurrences";
+import { migrateOccurrenceInputs } from "../../src/storage/migrations/format/occurrence-inputs";
 import { NW_BONUSES } from "../../src/data/data";
 import { inputDefs } from "../../src/engine/shared-inputs";
 import { makeDb } from "../../src/data/catalog";
-import { RETIRED_INPUTS } from "../../src/storage/migrate-scenario-flags";
+import { RETIRED_INPUTS } from "../../src/storage/migrations/format/retired-inputs";
 
 const shippedDb = makeDb([]);
 

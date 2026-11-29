@@ -8,9 +8,9 @@ import {
   FLAG_VALUES,
   LOCATION_FLAGS,
   LOCATION_SLOT,
-  RETIRED_INPUTS,
   migrateOverlayScenarioFlags,
-} from "../../src/storage/migrate-scenario-flags";
+} from "../../src/storage/migrations/format/scenario-flags";
+import { RETIRED_INPUTS } from "../../src/storage/migrations/format/retired-inputs";
 import * as storage from "../../src/storage/storage";
 import type { Build, SectionPreset } from "../../src/types";
 
