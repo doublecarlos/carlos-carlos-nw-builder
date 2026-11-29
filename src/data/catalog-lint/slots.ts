@@ -71,6 +71,38 @@ export function validateSlots(slots: AuthoredSlot[]): LintFinding[] {
           message: `${slot.id}: ${slot.type} slot has both a filter and tags; pick one, resolving both is ambiguous`,
         });
       }
+      // Read off the raw object: a list's rows each hold their own pick, so one path would
+      // have several values.
+      const path = (slot as { path?: unknown }).path;
+      if (path !== undefined) {
+        if (slot.type === "item_picker_list") {
+          findings.push({
+            level: "error",
+            kind: "slot",
+            name: slot.id,
+            message: `${slot.id}: path is only meaningful on a single item_picker; a list's rows would each set it`,
+          });
+        } else if (typeof path !== "string" || !path) {
+          findings.push({
+            level: "error",
+            kind: "slot",
+            name: slot.id,
+            message: `${slot.id}: path must be a non-empty context path`,
+          });
+        } else {
+          const owner = seenPaths.get(path);
+          if (owner) {
+            findings.push({
+              level: "error",
+              kind: "slot",
+              name: slot.id,
+              message: `${slot.id}: path "${path}" duplicates ${owner}'s; one of them would silently override the other`,
+            });
+          } else {
+            seenPaths.set(path, slot.id);
+          }
+        }
+      }
       if (slot.type === "item_picker_list") {
         const rows = slot.defaultRows;
         if (rows !== undefined && (!Number.isInteger(rows) || rows < 0)) {

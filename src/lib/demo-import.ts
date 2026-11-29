@@ -1,7 +1,6 @@
 // Turns one demo loadout into a Build plus its coverage report. Side-effect-free, so the whole
 // resolve step is testable without a browser; the wizard only renders what this returns.
 import * as storage from "../storage/storage";
-import { itemPublishing } from "../data/db";
 import { normalizeGroup, stableGroups } from "../engine/insignia";
 import { pruneUnavailableSlots, slotShown } from "./slot-availability";
 import {
@@ -71,13 +70,10 @@ export function buildFromLoadout(
     db,
   );
 
-  // `hclassToClass` yields a bare class value; the class is a pick, so resolve it through
-  // whichever item publishes that value.
-  const gameClass = classFromHclass(character.gameClass);
-  const classItem = gameClass
-    ? itemPublishing(db, "class", gameClass)
-    : undefined;
-  if (classItem) build.choices[REQUIRED_SLOT_IDS.class.id] = classItem;
+  // `hclassToClass` yields a class item's id, which is the class value itself.
+  const classItem = classFromHclass(character.gameClass);
+  if (classItem && db.get(classItem))
+    build.choices[REQUIRED_SLOT_IDS.class.id] = classItem;
 
   const race = raceFromSpecies(character.species);
   if (race) build.choices[REQUIRED_SLOT_IDS.race.id] = race;

@@ -1,7 +1,7 @@
 // End-to-end coverage for the `options.class` migration: the class is an ordinary
-// item_picker over `class`-tagged items, and the class item publishes the value everything that
-// reads a class already expected. Nothing downstream was supposed to notice -- these are the
-// four places that would break loudly if it had.
+// item_picker over `class` items whose `path` feeds the picked item's id, which is the class
+// value everything that reads a class already expected. Nothing downstream was supposed to
+// notice; these are the four places that would break loudly if it had.
 import { test, expect } from "@playwright/test";
 import {
   openBuilder,
@@ -37,7 +37,7 @@ test("picking a class still filters class-restricted items out of other pickers"
 }) => {
   await openBuilder(page);
   // A Warlock-only paragon: visible as a candidate for a warlock, gone for a wizard. The
-  // filtering reads the *published* class now, not a stored context field.
+  // filtering reads the *picked* class now, not a stored context field.
   await chooseClass(page, "warlock");
   const paragon = slotRow(page, "options.paragon");
   await pickerInput(paragon).click();
@@ -53,7 +53,7 @@ test("picking a class still filters class-restricted items out of other pickers"
   );
 });
 
-test("a class-restricted item flags its class error against the published class", async ({
+test("a class-restricted item flags its class error against the picked class", async ({
   page,
 }) => {
   await openBuilder(page);
@@ -88,7 +88,7 @@ test("the class is stored as a pick, not as a context value", async ({
     .then((chunks) => Buffer.concat(chunks).toString("utf-8"));
   const exported = JSON.parse(text);
 
-  expect(exported.data.choices["options.class"]).toBe("class-warlock");
+  expect(exported.data.choices["options.class"]).toBe("warlock");
   // The old home of this value. A build written today should not be putting one here --
   // `context.class` only survives on builds saved before the migration.
   expect(exported.data.context.class).toBeUndefined();

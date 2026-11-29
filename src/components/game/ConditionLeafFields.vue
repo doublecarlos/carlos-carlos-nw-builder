@@ -19,6 +19,7 @@ import RangeOrExactFields from "./RangeOrExactFields.vue";
 import FormulaField from "./FormulaField.vue";
 import { useEditorDb } from "../../composables/useEditorDb";
 import { booleanOptions } from "../../lib/boolean-label";
+import { pathOptions } from "../../lib/picker-path";
 import {
   MULTI_VALUE_LEAF_TYPES,
   fromCsv,
@@ -31,7 +32,11 @@ import {
   leafLayout,
 } from "../../lib/condition-fields";
 import { knownTags } from "../../data/catalog-lint";
-import type { BonusOption, BuildParameterSlot } from "../../types";
+import type {
+  BonusOption,
+  BuildParameterSlot,
+  ItemPickerSlot,
+} from "../../types";
 import type { InputOption } from "../../lib/bonus-draft";
 
 const row = defineModel<ConditionRow>("row", { required: true });
@@ -107,21 +112,11 @@ const valueOptions = computed(() => {
   }
   const path = type ? PATH_FOR_TYPE[type] : undefined;
   if (!path) return [];
-  const slot = paramSlots.value.find((s) => s.path === path);
   // Skip any "" option: it is a build-editor value, not a condition value. A `class: ""` leaf
   // would serialize to nothing anyway (`fromCsv`).
-  const fromSlot = (slot?.options ?? []).filter((o) => o.value);
-  if (fromSlot.length) return fromSlot;
-  // No parameter declares this path, so the vocabulary is whatever items publish at it, which
-  // is where `class` lives. Labeled by the publishing item, and deduped since several items
-  // may legitimately assert the same value.
-  const byValue = new Map<string, string>();
-  for (const item of db.value.items) {
-    const value = item.publishes?.[path];
-    if (typeof value === "string" && value && !byValue.has(value))
-      byValue.set(value, item.name);
-  }
-  return [...byValue].map(([value, label]) => ({ value, label }));
+  return (pathOptions(db.value.slots, db.value.items, path) ?? []).filter(
+    (option) => option.value,
+  );
 });
 
 // A list-valued leaf is matched as "one of", so its values are edited as a set of chips rather
@@ -130,25 +125,39 @@ const isMultiValue = computed(() =>
   MULTI_VALUE_LEAF_TYPES.includes(row.value.type ?? ""),
 );
 
+/** Pickers feeding a path, which a `param` leaf reads like a list parameter. */
+const pathPickers = computed(() =>
+  db.value.slots.filter(
+    (slot): slot is ItemPickerSlot =>
+      slot.type === "item_picker" && !!slot.path,
+  ),
+);
+
 /** A shared input is read through the bonus's inputs, never by a `param` leaf. */
 const paramKeyOptions = computed(() =>
-  paramSlots.value
-    .filter((slot) => !slot.sharedInput)
-    .map((slot) => ({
-      value: slot.path,
-      label: slot.label,
-      search: slot.path,
-    })),
+  [
+    ...paramSlots.value.filter((slot) => !slot.sharedInput),
+    ...pathPickers.value,
+  ].map((slot) => ({
+    value: slot.path!,
+    label: slot.label,
+    search: slot.path!,
+  })),
 );
 
 function paramSlotFor(key?: string) {
   return paramSlots.value.find((slot) => slot.path === key);
 }
 
-/** Options for a `param` leaf's "equals" field, when the addressed slot is a `list`. */
-const paramValueOptions = computed(() =>
-  (paramSlotFor(row.value.key)?.options ?? []).filter((o) => o.value),
-);
+/** Options for a `param` leaf's "equals" field: a `list` parameter's options, or the items
+ *  of the picker feeding the path. */
+const paramValueOptions = computed(() => {
+  const key = row.value.key;
+  if (!key) return [];
+  return (pathOptions(db.value.slots, db.value.items, key) ?? []).filter(
+    (o) => o.value,
+  );
+});
 
 /** Picking a key resets the comparison to match its `paramType`: the old fields would
  *  otherwise carry over nonsensically (e.g. a leftover `atLeast` after switching to a boolean). */
@@ -156,10 +165,11 @@ function changeParamKey(key: string) {
   const target = row.value;
   target.key = key;
   const slot = paramSlotFor(key);
+  const picked = pathPickers.value.some((picker) => picker.path === key);
   target.form =
     slot?.paramType === "boolean"
       ? "boolean"
-      : slot?.paramType === "list"
+      : slot?.paramType === "list" || picked
         ? "string"
         : "number";
   target.atLeast = null;
@@ -309,6 +319,7 @@ const searchableInputs = computed(() =>
     >
       <ComboBox
         :class="width('w-48')"
+        data-testid="condition-param-key"
         :model-value="row.key"
         :options="paramKeyOptions"
         placeholder="- parameter -"

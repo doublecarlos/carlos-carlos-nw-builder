@@ -10,6 +10,7 @@ import type {
 import * as db from "../db";
 import { NW_FILTERS } from "../data";
 import { ITEM_FIELDS } from "./items";
+import { isRetiredItemField } from "../retired-fields";
 import { usedFilters, NO_CATEGORY } from "../catalog";
 
 /**
@@ -23,6 +24,14 @@ export function validateFilterFields(
   for (const [filter, fields] of Object.entries(filterFields)) {
     for (const field of fields) {
       if (ITEM_FIELDS.has(field)) continue;
+      if (isRetiredItemField(field)) {
+        findings.push({
+          level: "warn",
+          kind: "item",
+          message: `category "${filter}" claims field "${field}", which is retired; remove it`,
+        });
+        continue;
+      }
       findings.push({
         level: "error",
         kind: "item",

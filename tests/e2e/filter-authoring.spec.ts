@@ -91,26 +91,29 @@ test("claiming a field group offers it in the item form for that category", asyn
 }) => {
   await openFiltersTab(page);
   await openFilter(page, "gear_head");
-  await page.getByTestId("filter-field-publishes").locator("input").check();
+  await page.getByTestId("filter-field-defaultParams").locator("input").check();
 
   await page.getByTestId("tab-items").click();
   await page.getByTestId("new-item").click();
-  await page.getByTestId("item-name-input").fill("ZZZ Test Publishing Head");
+  await page.getByTestId("item-name-input").fill("ZZZ Test Defaults Head");
   await setItemFilter(page, "gear_head");
-  await expect(page.getByTestId("group-publishes")).toBeVisible();
+  await expect(page.getByTestId("group-default-params")).toBeVisible();
   // Saved rather than left as a draft, so leaving the tab raises no discard prompt.
   await page.getByRole("button", { name: "Save item" }).click();
 
   // Unclaiming it withdraws the group again, so the checkbox is the whole contract.
   await page.getByTestId("tab-vocabulary").click();
   await openFilter(page, "gear_head");
-  await page.getByTestId("filter-field-publishes").locator("input").uncheck();
+  await page
+    .getByTestId("filter-field-defaultParams")
+    .locator("input")
+    .uncheck();
 
   await page.getByTestId("tab-items").click();
   await page.getByTestId("new-item").click();
   await page.getByTestId("item-name-input").fill("ZZZ Test Plain Head");
   await setItemFilter(page, "gear_head");
-  await expect(page.getByTestId("group-publishes")).toBeHidden();
+  await expect(page.getByTestId("group-default-params")).toBeHidden();
 });
 
 test("removing a declaration leaves a restorable row", async ({ page }) => {

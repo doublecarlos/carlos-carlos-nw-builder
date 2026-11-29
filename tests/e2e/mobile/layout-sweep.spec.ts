@@ -193,7 +193,6 @@ for (const width of [MIN_SUPPORTED_WIDTH, 412]) {
         "Add dynamic stat",
         "Add insignia slot",
         "Add default build parameter",
-        "Add published value",
       ])
         await form(page)
           .getByRole("button", { name: add, exact: true })

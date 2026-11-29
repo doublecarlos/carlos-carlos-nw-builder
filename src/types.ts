@@ -109,12 +109,9 @@ export interface SlotSection {
  * `min`/`max`/`step`/`presets` for `number`/`percent`) -- same "optional fields, no separate
  * type per variant" convention `DynamicStatConfig` already uses.
  *
- * A parameter never equips an item. It used to: a `list`/`boolean` param could name a
- * `linkedItem` that came and went with its value, which is how `class` behaved before it
- * became an ordinary `item_picker`. `Item.publishes` inverts that relationship -- an equipped
- * item asserts the value, instead of a value conjuring an item -- so anything that needs to
- * both carry stats and set a context value is an item picker now, and a parameter is only ever
- * the scalar itself. */
+ * A parameter never equips an item: anything that needs to both carry stats and set a context
+ * value is an `item_picker` naming the `path` its pick feeds, and a parameter is only ever the
+ * scalar itself. */
 export interface BuildParameterSlot {
   id: string;
   label: string;
@@ -203,6 +200,11 @@ export interface ItemPickerSlot {
    * `companion_power:utility` is a candidate in both slots -- without a dedicated `filter` value
    * per combination. */
   tags?: string[];
+  /** A context path this slot's pick feeds, in the same namespace as a `build_parameter`'s
+   * `path`: readers address it the same way. The value is the id of the item it holds, or unset
+   * while it is empty or switched off. Derived from the pick and never stored on
+   * `build.context`. */
+  path?: string;
   /** Strips the dropdown down to bare item names -- no item level, no conditional-bonus marker,
    * no stat/bonus preview lines. For slots whose candidates are identities rather than gear
    * (the class picker), where the preview is noise: what a class "grants" is the whole build,
@@ -575,22 +577,6 @@ export interface Item {
    * inferred type gives an absent key `?: undefined` on entries whose siblings do declare
    * it, which a bare index signature rejects. No entry ever holds an explicit undefined. */
   defaultParams?: Record<string, string | number | boolean | undefined>;
-  /** Context path to the value this item asserts *while it is equipped* -- e.g. a class item
-   * publishing `{ "class": "bard" }`. Continuous and derived: never stored on the build, never
-   * user-editable, and gone the moment the item is unequipped. bonus.ts's `collect()` folds it
-   * into `ctx.params` and the derived context after the equipped set is known, so the result
-   * does not depend on slot order.
-   *
-   * The counterpart to `defaultParams`, and deliberately not a replacement for it -- they
-   * answer different questions. `defaultParams` seeds a *suggestion* at pick time that the
-   * player may then override; `publishes` states a fact that the player cannot edit at all.
-   *
-   * Keyed by path (`class`), not by slot id -- unlike `defaultParams` -- because a published
-   * value has no slot: it is what lets a selector-only build_parameter become an ordinary
-   * `item_picker`. Two equipped items publishing *different* values for one path is a build
-   * error (engine.ts's `publishConflicts`), not a race; the same value twice is fine, which is
-   * what makes equipping two copies of one item harmless. */
-  publishes?: Record<string, string | number | boolean>;
   [key: string]: unknown;
 }
 
@@ -1384,10 +1370,6 @@ export interface EvaluatedBonus {
 export interface ResolvedBonuses {
   ctx: EvalContext;
   rows: ResolvedRow[];
-  /** Paths two equipped items published different values for -- see `Item.publishes`. Carried
-   * out of `collect()` rather than reported there, so error surfacing stays in engine.ts with
-   * every other build error. */
-  publishConflicts: PublishConflict[];
   bonuses: EvaluatedBonus[];
   bonusStatsBySlot: Map<string, Map<StatKey, number>>;
   /** A `point_assignment` slot's own item stats, per assigned item. The counterpart to
@@ -1402,17 +1384,6 @@ export interface AssignedItemStats {
   stats: Map<StatKey, number>;
 }
 
-/** One path with two equipped items asserting different values for it. */
-export interface PublishConflict {
-  path: string;
-  /** Item id to the value it published, for every contributor -- at least two entries. */
-  contributors: {
-    itemId: string;
-    slotId: string;
-    value: string | number | boolean;
-  }[];
-}
-
 export interface EngineError {
   slotId: string;
   kind:
@@ -1423,7 +1394,6 @@ export interface EngineError {
     | "slotFilter"
     | "bonusRule"
     | "insigniaSlot"
-    | "publishConflict"
     | "formula";
   choice: string;
   message: string;

@@ -7,6 +7,7 @@
 // corrected on the next `npm run fix`. Stats follow their order in data/schema.json.
 
 import { NW_SCHEMA } from "./data";
+import { isRetiredItemField } from "./retired-fields";
 import type {
   Item,
   Bonus,
@@ -36,7 +37,6 @@ const ITEM_TRAILING_KEYS = [
   "tags",
   "bonuses",
   "inlineRepetition",
-  "publishes",
 ] as const;
 const BONUS_KEYS = [
   "id",
@@ -119,8 +119,11 @@ function canonicalDynamicStats(
 }
 
 function canonicalItem(item: Item, schema: Schema): Item {
+  const live = Object.fromEntries(
+    Object.entries(item).filter(([key]) => !isRetiredItemField(key)),
+  ) as Item;
   const ordered = orderKeys(
-    item,
+    live,
     [...ITEM_LEADING_KEYS, ...schema.statKeys],
     ITEM_TRAILING_KEYS,
   );

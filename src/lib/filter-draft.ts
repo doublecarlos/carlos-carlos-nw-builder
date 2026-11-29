@@ -39,7 +39,6 @@ export const FIELD_GROUP_OPTIONS: { value: FieldGroup; label: string }[] = [
   { value: "dynamicStats", label: "Dynamic stats" },
   { value: "bonuses", label: "Bonuses" },
   { value: "defaultParams", label: "Default build parameters" },
-  { value: "publishes", label: "Published build parameters" },
   { value: "retirement", label: "Retirement" },
 ];
 

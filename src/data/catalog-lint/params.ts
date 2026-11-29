@@ -1,7 +1,13 @@
 // Build parameter path checks against the engine's context and the schema.
 
 import type { Authored, BuildParameterSlot } from "../../types";
-import type { AuthoredSlot, Schema, LintFinding, Bonus } from "../../types";
+import type {
+  AuthoredSlot,
+  Schema,
+  LintFinding,
+  Bonus,
+  Item,
+} from "../../types";
 import { NW_SCHEMA } from "../data";
 import { formulaSites, parseFormula } from "../../engine/formula";
 import { base } from "../catalog";
@@ -144,6 +150,45 @@ export function validateParamReaders(
 }
 
 /** Every build_parameter slot, by path and by id. */
+/** What a `param` leaf can read at a path: a parameter's stored value, or the item id a
+ *  picker naming the path feeds, with every item that picker can hold. */
+export type ParamReader =
+  | Authored<BuildParameterSlot>
+  | {
+      type: "item_picker";
+      id: string;
+      path: string;
+      candidates: ReadonlySet<string>;
+    };
+
+/** Every path a `param` leaf can read, by path. */
+export function paramReaders(
+  slots: AuthoredSlot[],
+  items: Item[],
+): Map<string, ParamReader> {
+  const readers = new Map<string, ParamReader>();
+  for (const slot of slots) {
+    if (slot.type === "build_parameter") readers.set(slot.path, slot);
+    else if (slot.type === "item_picker" && slot.path) {
+      const tags = slot.tags?.length ? new Set(slot.tags) : null;
+      const candidates = items
+        .filter((item) =>
+          tags
+            ? (item.tags ?? []).some((tag) => tags.has(tag))
+            : !!slot.filter && item.filter === slot.filter,
+        )
+        .map((item) => item.id);
+      readers.set(slot.path, {
+        type: "item_picker",
+        id: slot.id,
+        path: slot.path,
+        candidates: new Set(candidates),
+      });
+    }
+  }
+  return readers;
+}
+
 export function paramSlotMaps(slots: AuthoredSlot[]) {
   const paramSlots = new Map<string, Authored<BuildParameterSlot>>();
   const paramSlotsById = new Map<string, Authored<BuildParameterSlot>>();

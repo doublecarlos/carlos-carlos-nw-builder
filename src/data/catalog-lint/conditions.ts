@@ -2,14 +2,13 @@
 
 import type {
   ParamCondition,
-  Authored,
-  BuildParameterSlot,
   InputCondition,
   InputDef,
   ConditionWhen,
   FormulaCondition,
 } from "../../types";
 import { isListValue } from "../../lib/param-options";
+import type { ParamReader } from "./params";
 
 const CONDITION_KEYS = new Set([
   "toggle",
@@ -43,7 +42,7 @@ function checkParamCondition(
   spec: ParamCondition | undefined,
   path: string,
   report: (level: "error" | "warn", message: string) => void,
-  paramSlots: Map<string, Authored<BuildParameterSlot>>,
+  paramSlots: ReadonlyMap<string, ParamReader>,
 ) {
   if (!spec || typeof spec !== "object" || !spec.key) {
     report("error", `${path}: param condition has no "key"`);
@@ -66,8 +65,29 @@ function checkParamCondition(
     // condition key -- the bonus would silently never apply.
     report(
       "error",
-      `${path}: param "${spec.key}" is not a build_parameter's path; the condition can never be active`,
+      `${path}: param "${spec.key}" is not a build_parameter's or item_picker's path; the condition can never be active`,
     );
+    return;
+  }
+
+  // A picker feeds the id of the item it holds, so the leaf compares item ids.
+  if (slot.type === "item_picker") {
+    if (spec.equals === undefined) {
+      report(
+        "error",
+        `${path}: param "${spec.key}" is fed by item picker ${slot.id}; use "equals" with item ids`,
+      );
+      return;
+    }
+    for (const value of Array.isArray(spec.equals)
+      ? spec.equals
+      : [spec.equals]) {
+      if (!slot.candidates.has(value))
+        report(
+          "error",
+          `${path}: param "${spec.key}" equals "${value}", which is not one of ${slot.id}'s items`,
+        );
+    }
     return;
   }
 
@@ -145,7 +165,7 @@ export function checkConditions(
   when: ConditionWhen | undefined,
   path: string,
   report: (level: "error" | "warn", message: string) => void,
-  paramSlots: Map<string, Authored<BuildParameterSlot>>,
+  paramSlots: ReadonlyMap<string, ParamReader>,
   inputs: Record<string, InputDef> = {},
 ) {
   if (!when || typeof when !== "object") return;

@@ -11,7 +11,7 @@ describe("migrating options.class from a stored context value", () => {
       name: "Old build",
       context: { class: "warlock" },
     });
-    expect(migrated.choices["options.class"]).toBe("class-warlock");
+    expect(migrated.choices["options.class"]).toBe("warlock");
   });
 
   it("leaves a build that already made the pick alone", () => {

@@ -708,6 +708,29 @@ function save() {
       </FormField>
     </FormGrid>
 
+    <FormGrid v-if="fields.has('pickerPath')" class="mb-2">
+      <FormField
+        label="Path"
+        hint="optional: a build context path that reads the picked item's id, e.g. class"
+        class="w-64"
+      >
+        <BaseInput
+          v-model="draft.pickerPath"
+          class="w-full"
+          type="text"
+          data-testid="slot-picker-path-input"
+        />
+      </FormField>
+    </FormGrid>
+    <p
+      v-if="fields.has('pickerPath') && pathConflict"
+      class="mb-2 text-danger"
+      data-testid="slot-path-clash"
+    >
+      Path "{{ draft.pickerPath.trim() }}" is already used by
+      {{ pathConflict }}; the two would silently share one value.
+    </p>
+
     <div v-if="fields.has('pickerFlags')" class="mb-2 flex flow-wrap gap-x-4">
       <BaseCheckbox
         v-model="draft.disallowEmpty"

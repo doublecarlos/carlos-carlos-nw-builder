@@ -9,12 +9,12 @@ import path from "node:path";
 import prettier from "prettier";
 
 import * as db from "../src/data/db";
-import * as engine from "../src/engine/engine";
 import type { Build, Db, ResolvedBuild } from "../src/types";
 import {
   IGNORED_STATS,
   SHEET_STAGE,
   STAGES,
+  resolveFixtureBuild,
   sheetOvercap,
 } from "../tests/unit/harness";
 
@@ -143,7 +143,7 @@ async function processFile(
   let changed = 0;
 
   for (const fixture of fixtures) {
-    const result = engine.resolveBuild(built, fixture.build);
+    const result = resolveFixtureBuild(built, fixture.build);
     const changes: Change[] = [];
     const missing: string[] = [];
     syncStages(result, fixture.expected, tolerance, changes, missing);

@@ -19,14 +19,13 @@ async function openNewItemForm(page: Page, filter: string) {
 
 const group = (page: Page, name: string) => page.getByTestId(`group-${name}`);
 
-test("a boon is offered its repetition and none of the stable, class or publish groups", async ({
+test("a boon is offered its repetition and none of the stable or class groups", async ({
   page,
 }) => {
   await openNewItemForm(page, "boon_tier1");
 
   await expect(group(page, "inline-repetition")).toBeVisible();
   await expect(group(page, "allowed-class")).toBeHidden();
-  await expect(group(page, "publishes")).toBeHidden();
   await expect(group(page, "default-params")).toBeHidden();
   await expect(group(page, "insignia")).toBeHidden();
   await expect(group(page, "insignia-slots")).toBeHidden();
@@ -50,7 +49,6 @@ test("a gear item keeps its classes group and drops the rest", async ({
   await openNewItemForm(page, "gear_head");
 
   await expect(group(page, "allowed-class")).toBeVisible();
-  await expect(group(page, "publishes")).toBeHidden();
   await expect(group(page, "insignia-slots")).toBeHidden();
 });
 
@@ -70,7 +68,6 @@ test("Show all fields brings back every group, and is remembered across a reload
 
   await page.getByTestId("show-all-fields").locator("input").check();
   await expect(group(page, "allowed-class")).toBeVisible();
-  await expect(group(page, "publishes")).toBeVisible();
   await expect(group(page, "insignia-slots")).toBeVisible();
   await expect(group(page, "insignia-recipe")).toBeVisible();
 
@@ -92,17 +89,16 @@ test("a value in a group the filter does not claim keeps that group, and survive
   await openNewItemForm(page, "gear_head");
 
   await page.getByTestId("show-all-fields").locator("input").check();
-  await page.getByRole("button", { name: "Add published value" }).click();
-  await page.getByTestId("publishes-path-0").fill("class");
-  await page.getByTestId("publishes-value-0").fill("wizard");
+  await page.getByTestId("add-inline-repetition").click();
+  const max = page.getByTestId("inline-repetition-fields").getByLabel("Max");
+  await max.fill("3");
 
-  // The declaration never claims `publishes` for gear, yet the group stays.
+  // The declaration never claims `inlineRepetition` for gear, yet the group stays.
   await page.getByTestId("show-all-fields").locator("input").uncheck();
-  await expect(group(page, "publishes")).toBeVisible();
-  await expect(page.getByTestId("publishes-path-0")).toHaveValue("class");
+  await expect(group(page, "inline-repetition")).toBeVisible();
+  await expect(max).toHaveValue("3");
 
   await page.getByRole("button", { name: "Save item" }).click();
-  await expect(group(page, "publishes")).toBeVisible();
-  await expect(page.getByTestId("publishes-path-0")).toHaveValue("class");
-  await expect(page.getByTestId("publishes-value-0")).toHaveValue("wizard");
+  await expect(group(page, "inline-repetition")).toBeVisible();
+  await expect(max).toHaveValue("3");
 });

@@ -21,6 +21,7 @@ import {
 import { resolvedOptions } from "../lib/param-options";
 import { parseRowSlotId, rowSlot } from "../lib/item-picker-list";
 import { getPath } from "../lib/build-path";
+import { pickerForPath } from "../lib/picker-path";
 import { sharedInputsOf } from "../engine/shared-inputs";
 import { sharedPickerReaders } from "./shared-readers";
 import { copyCounts, copyCountsExcluding } from "../lib/copy-counts";
@@ -435,36 +436,19 @@ export const fromData = () =>
   build(NW_ITEMS, NW_BONUSES, NW_SCHEMA, NW_SLOTS, NW_FILTERS, NW_TAGS);
 
 /**
- * The value this build currently publishes at `path`, from whatever it has equipped
- * (`Item.publishes`). The `Db`-level counterpart to bonus.ts's fold in `collect()`, for the
- * call sites that need one published value without resolving the whole build -- picker
- * filtering runs on every keystroke, and resolving a build to answer "which class is this"
- * would be absurd. Conflicts are the engine's business (`publishConflicts`); this just takes
- * the first, since a conflicted build is already reporting an error of its own.
+ * The item id the picker feeding `path` holds, or undefined when no picker names the path or
+ * it is empty. The `Db`-level counterpart to bonus.ts's fold in `collect()`, for call sites that
+ * need one picked value without resolving the whole build: picker filtering runs on every
+ * keystroke.
  */
-export function publishedValue(
+export function pickedValue(
   db: Db,
   build: Build,
   path: string,
-): string | number | boolean | undefined {
-  for (const id of Object.values(build.choices ?? {})) {
-    const value = db.get(id)?.publishes?.[path];
-    if (value !== undefined) return value;
-  }
-  return undefined;
-}
-
-/**
- * The id of the item that publishes `value` at `path` -- the inverse lookup, for translating
- * an outside identifier into the item that now stands for it: a game import's class name, or
- * a pre-migration build's stored `context.class` (`migrateClassToChoice`).
- */
-export function itemPublishing(
-  db: Db,
-  path: string,
-  value: string | number | boolean,
 ): string | undefined {
-  return db.items.find((item) => item.publishes?.[path] === value)?.id;
+  const slot = pickerForPath(db.slots, path);
+  const id = slot ? build.choices?.[slot.id] : undefined;
+  return id && db.get(id) ? id : undefined;
 }
 
 /** A slot's candidate and, when the picker would normally withhold it, the reason it gives.
@@ -474,27 +458,10 @@ export interface SlotCandidate {
   hidden: string | null;
 }
 
-/** Display name per published class value, so a reason can read "Wizard only" instead of
- * repeating the raw published id. Memoized per `Db`, so it survives a build swap. */
-const classNamesCache = new WeakMap<Db, Map<string, string>>();
-
-function classNames(db: Db): Map<string, string> {
-  const memoized = classNamesCache.get(db);
-  if (memoized) return memoized;
-  const names = new Map<string, string>();
-  for (const item of db.items) {
-    const value = item.publishes?.class;
-    if (typeof value === "string" && !names.has(value))
-      names.set(value, item.name);
-  }
-  classNamesCache.set(db, names);
-  return names;
-}
-
 /** Per-build inputs shared by every slot in one candidate pass, so the copy tally and
- *  published class are derived once. */
+ *  picked class are derived once. */
 export interface SlotCandidateContext {
-  /** The class the build publishes, or undefined when it has picked none. */
+  /** The class the build has picked, or undefined when it has picked none. */
   cls: string | undefined;
   /** Build-wide copy counts; a slot's own pick is discounted per call. */
   counts: Map<string, number>;
@@ -506,7 +473,7 @@ export function slotCandidateContext(
   build: Build,
 ): SlotCandidateContext {
   return {
-    cls: publishedValue(db, build, "class") as string | undefined,
+    cls: pickedValue(db, build, "class"),
     counts: copyCounts(db, build),
   };
 }
@@ -528,9 +495,7 @@ export function slotCandidates(
   context?: SlotCandidateContext,
 ): SlotCandidate[] {
   const slot = db.slotFor(slotId);
-  const cls = context
-    ? context.cls
-    : (publishedValue(db, build, "class") as string | undefined);
+  const cls = context ? context.cls : pickedValue(db, build, "class");
   const counts =
     slot?.type === "item_picker"
       ? copyCountsExcluding(
@@ -541,7 +506,6 @@ export function slotCandidates(
         )
       : null;
   const equipped = build.choices?.[slotId];
-  let names: Map<string, string> | null = null;
   let preferredHalves: ReadonlySet<string> | null = null;
   const spec = specForSlot(db, build, slotId);
 
@@ -550,8 +514,7 @@ export function slotCandidates(
     if (!stillOffered(item, item.id === equipped)) {
       hidden = "retired";
     } else if (item.allowedClass && cls && !item.allowedClass.includes(cls)) {
-      names ??= classNames(db);
-      hidden = `${item.allowedClass.map((id) => names!.get(id) ?? id).join(" or ")} only`;
+      hidden = `${item.allowedClass.map((id) => db.get(id)?.name ?? id).join(" or ")} only`;
     } else {
       if (spec && item.insigniaShape && item.id !== equipped) {
         // A mount decides both which shape a slot takes and whether it upgrades what goes in

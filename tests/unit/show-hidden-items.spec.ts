@@ -21,6 +21,7 @@ const slotsData: SlotsData = {
       section: "options",
       type: "item_picker",
       filter: "class",
+      path: "class",
     },
     {
       id: "ring1",
@@ -47,16 +48,14 @@ const slotsData: SlotsData = {
 };
 
 const wizard: Item = {
-  id: "class-wizard",
+  id: "wizard",
   name: "Wizard",
   filter: "class",
-  publishes: { class: "wizard" },
 };
 const cleric: Item = {
-  id: "class-cleric",
+  id: "cleric",
   name: "Cleric",
   filter: "class",
-  publishes: { class: "cleric" },
 };
 const plain: Item = { id: "plain", name: "Plain Ring", filter: "test_ring" };
 const retired: Item = {
@@ -126,7 +125,7 @@ describe("which candidates a slot withholds", () => {
   });
 
   it("re-admits a candidate restricted to another class", () => {
-    const build = buildWith({ "options.class": "class-cleric" });
+    const build = buildWith({ "options.class": "cleric" });
     expect(idsIn("ring1", build)).not.toContain("wizard-only");
     expect(idsIn("ring1", build, true)).toContain("wizard-only");
   });
@@ -144,7 +143,7 @@ describe("which candidates a slot withholds", () => {
   });
 
   it("changes nothing about the candidates that were never withheld", () => {
-    const build = buildWith({ "options.class": "class-wizard" });
+    const build = buildWith({ "options.class": "wizard" });
     expect(idsIn("ring1", build)).toContain("plain");
     expect(idsIn("ring1", build, true)).toContain("plain");
   });
@@ -167,7 +166,7 @@ describe("slotCandidateList", () => {
   });
 
   it("leaves forSlotAndBuild offering only what is not withheld", () => {
-    const build = buildWith({ "options.class": "class-cleric" });
+    const build = buildWith({ "options.class": "cleric" });
     expect(db.forSlotAndBuild(testDb, "ring1", build).map((i) => i.id)).toEqual(
       idsIn("ring1", build),
     );
@@ -179,10 +178,10 @@ describe("the reason a re-shown candidate carries", () => {
     expect(reasonsIn("ring1", buildWith()).get("retired")).toBe("retired");
   });
 
-  it("names the class by its display name, not the published id", () => {
+  it("names the class by its display name, not its id", () => {
     const reasons = reasonsIn(
       "ring1",
-      buildWith({ "options.class": "class-cleric" }),
+      buildWith({ "options.class": "cleric" }),
     );
     expect(reasons.get("wizard-only")).toBe("Wizard only");
   });
@@ -195,7 +194,7 @@ describe("the reason a re-shown candidate carries", () => {
   it("says nothing about a candidate the picker offers anyway", () => {
     const reasons = reasonsIn(
       "ring1",
-      buildWith({ "options.class": "class-wizard" }),
+      buildWith({ "options.class": "wizard" }),
     );
     expect(reasons.has("plain")).toBe(false);
     expect(reasons.has("wizard-only")).toBe(false);
@@ -227,7 +226,7 @@ describe("the reason a re-shown candidate carries", () => {
     const { reasons } = db.slotCandidateList(
       both,
       "ring1",
-      buildWith({ "options.class": "class-cleric" }),
+      buildWith({ "options.class": "cleric" }),
     );
     expect(reasons.get("both")).toBe("retired");
   });

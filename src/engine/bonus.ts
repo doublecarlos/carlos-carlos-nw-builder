@@ -28,7 +28,6 @@ import { expandSlots } from "../lib/item-picker-list";
 import { bonusStatAddress, readInput, storedInput } from "../lib/build-inputs";
 import type {
   AssignedItemStats,
-  PublishConflict,
   Db,
   Build,
   Bonus,
@@ -80,7 +79,6 @@ export interface Collected {
   candidates: Candidate[];
   zeroCandidates: Candidate[];
   assignmentStatsBySlot: Map<string, AssignedItemStats[]>;
-  publishConflicts: PublishConflict[];
 }
 
 interface CatalogNames {
@@ -250,13 +248,8 @@ export function collect(db: Db, build: Build): Collected {
   const candidates: Candidate[] = [];
   const zeroCandidates: Candidate[] = [];
   const assignmentStatsBySlot = new Map<string, AssignedItemStats[]>();
-  /** path -> every equipped item asserting a value for it (`Item.publishes`). Collected during
-   *  the slot walk purely because that is where the equipped items are already in hand; nothing
-   *  is decided from it until the walk is over, so slot order cannot affect the outcome. */
-  const publishedBy = new Map<
-    string,
-    { itemId: string; slotId: string; value: string | number | boolean }[]
-  >();
+  /** path -> the item a picker naming that `path` holds while its pick counts. */
+  const picked = new Map<string, string>();
 
   // Expanded, not `db.slots`: a list's rows are ordinary picks the engine has to resolve, and
   // `order` is the expanded position, which is the order the editor renders in.
@@ -292,8 +285,8 @@ export function collect(db: Db, build: Build): Collected {
     }
 
     // A build_parameter never equips anything: it is the scalar itself. Anything that needs
-    // to both carry stats and set a context value is an `item_picker` whose item publishes the
-    // value, so there is one path into the bookkeeping below rather than two.
+    // to both carry stats and set a context value is an `item_picker` naming a `path`, so there
+    // is one path into the bookkeeping below rather than two.
     const choice = build.choices?.[slot.id];
     const item = db.get(choice);
     // A pick declaring an `inlineRepetition` is in the build that many times over, read from
@@ -312,13 +305,8 @@ export function collect(db: Db, build: Build): Collected {
     if (repetitions > 0) {
       bump(equipped, item.id, repetitions);
       for (const tag of item.tags ?? []) bump(tags, tag, repetitions);
-      for (const [path, value] of Object.entries(item.publishes ?? {})) {
-        const contributors = publishedBy.get(path);
-        if (contributors)
-          contributors.push({ itemId: item.id, slotId: slot.id, value });
-        else
-          publishedBy.set(path, [{ itemId: item.id, slotId: slot.id, value }]);
-      }
+      if (slot.type === "item_picker" && slot.path)
+        picked.set(slot.path, item.id);
     }
 
     // `repetitions` is 1 for an ordinary pick and N for one repeating inline, so
@@ -347,26 +335,12 @@ export function collect(db: Db, build: Build): Collected {
     if (resolved !== undefined) params.set(slot.path, resolved);
   }
 
-  // Every equipped item's `publishes`, folded in over the slot-derived values above. A path
-  // several items agree on is not a conflict -- that is what equipping two copies of one item
-  // looks like -- so only *differing* values are reported, and a conflicted path is left out of
-  // `params` entirely rather than resolved to an arbitrary winner.
-  const publishConflicts: PublishConflict[] = [];
-  const published = new Map<string, string | number | boolean>();
-  for (const [path, contributors] of publishedBy) {
-    const distinct = new Set(contributors.map((entry) => entry.value));
-    if (distinct.size > 1) {
-      publishConflicts.push({ path, contributors });
-      params.delete(path);
-      continue;
-    }
-    const value = contributors[0].value;
-    params.set(path, value);
-    published.set(path, value);
-  }
+  // Every picker's `path`, over the parameter values above. The lint keeps a picker's path off
+  // every parameter's, so this only ever adds.
+  for (const [path, itemId] of picked) params.set(path, itemId);
 
   // Every scaler parameter's multiplier, resolved from the same `params` value a condition
-  // would read so a slot default or a published value reaches it too. An unreadable value is
+  // would read so a slot default or a picked value reaches it too. An unreadable value is
   // not dropped but pinned to the scaler's own zero point: `relative` at 0 leaves the scaled
   // stats at base, and `absolute` falls back to the slot's declared default rather than to a
   // full-strength x1.
@@ -390,11 +364,9 @@ export function collect(db: Db, build: Build): Collected {
   }
 
   // The three dedicated leaves read their own `EvalContext` field rather than `params`, so a
-  // published value has to reach both -- `class` is the one that actually travels this way
-  // today (its param slot is an `item_picker` now), but the fallback keeps the two in step for
-  // any path that later moves the same way.
+  // picked value has to reach both. `class` is the one a picker feeds today.
   const scalar = (path: string, stored: string | undefined) =>
-    (published.get(path) as string | undefined) ?? stored;
+    picked.get(path) ?? stored;
 
   const ctx: EvalContext = {
     class: scalar("class", context.class),
@@ -418,7 +390,6 @@ export function collect(db: Db, build: Build): Collected {
     candidates,
     zeroCandidates,
     assignmentStatsBySlot,
-    publishConflicts,
   };
 }
 
@@ -847,14 +818,8 @@ export function resolve(
   build: Build,
   collected: Collected = collect(db, build),
 ): ResolvedBonuses {
-  const {
-    ctx,
-    rows,
-    candidates,
-    zeroCandidates,
-    assignmentStatsBySlot,
-    publishConflicts,
-  } = collected;
+  const { ctx, rows, candidates, zeroCandidates, assignmentStatsBySlot } =
+    collected;
 
   // Group by bonus id so stacking is decided once per bonus, not once per contributing slot.
   const groups = new Map<string, Group>();
@@ -983,7 +948,6 @@ export function resolve(
     bonuses: evaluated,
     bonusStatsBySlot,
     assignmentStatsBySlot,
-    publishConflicts,
   };
 }
 

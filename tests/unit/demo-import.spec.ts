@@ -114,11 +114,11 @@ describe("buildFromLoadout: placement", () => {
   });
 
   it("picks the class item its Hclass maps to", () => {
-    // `hclassToClass` yields a bare class value, resolved through the item publishing it.
+    // `hclassToClass` yields the class item's id.
     const character = characterOf("Carlos", "Player_Bard", []);
     const loadout = loadoutOf([]);
     const { build } = buildFromLoadout(character, loadout, mappedDb);
-    expect(build.choices["options.class"]).toBe("class-bard");
+    expect(build.choices["options.class"]).toBe("bard");
   });
 
   it("sets choices['raceLeveling.race'] from the character's Species", () => {
@@ -300,7 +300,7 @@ describe("buildFromLoadout: zero mappings", () => {
     // The class comes from Hclass and the stand-ins from the table, so neither needs a
     // gameId mapping.
     expect(build.choices).toEqual({
-      "options.class": "class-bard",
+      "options.class": "bard",
       ...DEFAULT_CHOICES,
     });
     expect(build.id).toBeTruthy();
@@ -350,12 +350,12 @@ describe("buildFromLoadout: naming and independence", () => {
     expect(a.build.id).not.toBe(b.build.id);
     // Both carry the character's own class pick; only the per-loadout gear differs.
     expect(a.build.choices).toEqual({
-      "options.class": "class-bard",
+      "options.class": "bard",
       "gear.head": "test-head",
       ...DEFAULT_CHOICES,
     });
     expect(b.build.choices).toEqual({
-      "options.class": "class-bard",
+      "options.class": "bard",
       "gear.mainhand": "test-mainhand",
       ...DEFAULT_CHOICES,
     });
@@ -399,7 +399,7 @@ describe("buildFromLoadout: against the shared parser fixture", () => {
 
     expect(report.character).toBe("Carlos o Bardo");
     expect(report.loadout).toBe("1. DPS ST");
-    expect(build.choices["options.class"]).toBe("class-bard");
+    expect(build.choices["options.class"]).toBe("bard");
     expect(build.choices["raceLeveling.race"]).toBe("race-aasimar");
     // With no gameIds authored, every item comes back unrecognized and the build is valid.
     expect(report.counts.imported).toBe(0);

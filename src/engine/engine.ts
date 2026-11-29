@@ -468,8 +468,8 @@ function checkItemErrors(
   slotId: string,
   item: Item,
   db: Db,
-  /** The build's resolved class (`EvalContext.class`), published by whatever class item is
-   *  equipped -- not read off `build.context`, which no longer carries one. */
+  /** The build's resolved class (`EvalContext.class`): the id of the item the class picker
+   *  holds. */
   cls: string | undefined,
   counts: Map<string, number>,
 ): EngineError[] {
@@ -643,37 +643,6 @@ function bonusProblems(resolved: ResolvedBonuses): EngineError[] {
   return errors;
 }
 
-/** One error per path two equipped items published different values for (`Item.publishes`).
- * Attributed to each contributing slot, not just one, since either of them is an equally
- * valid place to fix it -- the point is that the build has no defensible answer for that path,
- * so `collect()` deliberately left it out of `ctx.params` rather than picking a winner. */
-function publishConflicts(db: Db, resolved: ResolvedBonuses): EngineError[] {
-  const errors: EngineError[] = [];
-  for (const conflict of resolved.publishConflicts) {
-    for (const contributor of conflict.contributors) {
-      const others = conflict.contributors.filter(
-        (entry) => entry.slotId !== contributor.slotId,
-      );
-      errors.push({
-        slotId: contributor.slotId,
-        kind: "publishConflict",
-        choice: db.get(contributor.itemId)?.name ?? contributor.itemId,
-        message:
-          `sets ${conflict.path} to "${contributor.value}", but ` +
-          others
-            .map(
-              (entry) =>
-                `${db.get(entry.itemId)?.name ?? entry.itemId} sets it to "${entry.value}"`,
-            )
-            .join(", ") +
-          `; unequip one, or ${conflict.path} is left unset`,
-        severity: "error",
-      });
-    }
-  }
-  return errors;
-}
-
 // --- entry point ---
 
 /** Bonus resolution alone, for callers that read only `bonuses` (the picker's per-candidate
@@ -719,11 +688,7 @@ export function resolveBuild(db: Db, stored: Build): ResolvedBuild {
     stages,
     ledger,
     derived: derive(db, build, stages),
-    errors: [
-      ...findErrors(db, build, resolved),
-      ...bonusProblems(resolved),
-      ...publishConflicts(db, resolved),
-    ],
+    errors: [...findErrors(db, build, resolved), ...bonusProblems(resolved)],
     hiddenSlots: pruned.hidden,
   };
 }
