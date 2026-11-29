@@ -3,6 +3,7 @@
 // structural lint over the result, and everything traveling with a downloaded build.
 import { describe, it, expect } from "vitest";
 import * as catalog from "../../src/data/catalog";
+import * as catalogLint from "../../src/data/catalog-lint";
 import {
   NW_ITEMS,
   NW_BONUSES,
@@ -567,17 +568,17 @@ describe("catalog.referencedOverlay: layout travels with a build", () => {
   });
 });
 
-describe("catalog.validateSections", () => {
+describe("catalogLint.validateSections", () => {
   const slots: Slot[] = [picker("a.one", "a"), picker("a.two", "a")];
 
   it("is quiet on a coherent layout", () => {
     expect(
-      catalog.validateSections([section("a", ["a.two", "a.one"])], slots),
+      catalogLint.validateSections([section("a", ["a.two", "a.one"])], slots),
     ).toEqual([]);
   });
 
   it("errors on a slot whose section does not exist", () => {
-    const findings = catalog.validateSections(
+    const findings = catalogLint.validateSections(
       [section("a")],
       [...slots, picker("b.lost", "b")],
     );
@@ -591,7 +592,7 @@ describe("catalog.validateSections", () => {
   });
 
   it("errors on a duplicate section id", () => {
-    const findings = catalog.validateSections(
+    const findings = catalogLint.validateSections(
       [section("a"), section("a")],
       slots,
     );
@@ -601,7 +602,7 @@ describe("catalog.validateSections", () => {
   });
 
   it("warns on slotIds naming an unknown or foreign slot", () => {
-    const findings = catalog.validateSections(
+    const findings = catalogLint.validateSections(
       [section("a", ["a.one", "nope", "b.other"]), section("b", [])],
       [...slots, picker("b.other", "b")],
     );
@@ -613,7 +614,7 @@ describe("catalog.validateSections", () => {
   });
 
   it("warns on sectionOrder naming an unknown section and on an empty section", () => {
-    const findings = catalog.validateSections(
+    const findings = catalogLint.validateSections(
       [section("a"), section("empty")],
       slots,
       ["empty", "gone"],
@@ -625,10 +626,10 @@ describe("catalog.validateSections", () => {
   });
 });
 
-describe("catalog.validatePresets: section must exist", () => {
+describe("catalogLint.validatePresets: section must exist", () => {
   it("errors on a preset whose section does not exist", () => {
     const preset: SectionPreset = { id: "p", label: "P", section: "nowhere" };
-    const findings = catalog.validatePresets([preset], NW_SLOTS.slots);
+    const findings = catalogLint.validatePresets([preset], NW_SLOTS.slots);
     expect(findings).toEqual([
       expect.objectContaining({
         level: "error",
@@ -657,9 +658,9 @@ describe("catalog.usedFilters", () => {
   });
 });
 
-describe("catalog.validateFilters", () => {
+describe("catalogLint.validateFilters", () => {
   it("warns on a declared filter nothing uses", () => {
-    const findings = catalog.validateFilters(
+    const findings = catalogLint.validateFilters(
       [{ id: "unused" }, { id: "artifact" }],
       NW_ITEMS,
       NW_SLOTS.slots,
@@ -675,7 +676,7 @@ describe("catalog.validateFilters", () => {
 
   it("counts a slot selector as a use, items or not", () => {
     expect(
-      catalog.validateFilters(
+      catalogLint.validateFilters(
         [{ id: "custom_filter" }],
         [],
         [picker("a.one", "a")],
@@ -686,14 +687,14 @@ describe("catalog.validateFilters", () => {
   // The category for an item no slot picks is declared for its label, used or not.
   it("does not warn on an unused no_category", () => {
     expect(
-      catalog.validateFilters([{ id: catalog.NO_CATEGORY }], [], []),
+      catalogLint.validateFilters([{ id: catalog.NO_CATEGORY }], [], []),
     ).toEqual([]);
   });
 });
 
 // A tested tag reads as raw tag text in an unmet condition until it has a label, and a
 // declaration nothing uses is likely a leftover. Small catalog, so shipped data can change.
-describe("catalog.validateTags", () => {
+describe("catalogLint.validateTags", () => {
   const ring: Item = { id: "ring", name: "Ring", tags: ["gem:jade"] };
   const gated: Bonus = {
     id: "gated",
@@ -703,7 +704,7 @@ describe("catalog.validateTags", () => {
     ],
   };
   const messages = (tags: TagDef[]) =>
-    catalog.validateTags(tags, [ring], [gated], []).map((f) => f.message);
+    catalogLint.validateTags(tags, [ring], [gated], []).map((f) => f.message);
 
   it("warns on each tag a condition or formula tests with no label", () => {
     const findings = messages([{ id: "gem:cobalt" }]);
@@ -733,7 +734,7 @@ describe("catalog.validateTags", () => {
 
   // An unknown tone has no --badge-* color, so the badge would render uncolored.
   it("rejects a badge with an unknown tone and accepts a known one", () => {
-    const findings = catalog.validateTags(
+    const findings = catalogLint.validateTags(
       [
         { id: "gem:jade", badge: { tone: "chartreuse" } },
         { id: "gem:cobalt", label: "Cobalt", badge: { tone: "blue" } },
@@ -760,7 +761,7 @@ describe("catalog.validateTags", () => {
       availableWhen: { equipped: { tag: "gate" } },
     };
     expect(
-      catalog.validateTags(
+      catalogLint.validateTags(
         [{ id: "picked" }, { id: "gate", label: "Gate item" }],
         [],
         [],
@@ -770,19 +771,19 @@ describe("catalog.validateTags", () => {
   });
 });
 
-describe("catalog.validateRequiredSlots", () => {
+describe("catalogLint.validateRequiredSlots", () => {
   const without = (slotId: string) =>
     catalog.compose([overlayWith({ slots: { [slotId]: null } })]);
 
   it("is quiet on the shipped data", () => {
     expect(
-      catalog.validateRequiredSlots(NW_SLOTS.slots, NW_SLOTS.sections),
+      catalogLint.validateRequiredSlots(NW_SLOTS.slots, NW_SLOTS.sections),
     ).toEqual([]);
   });
 
   it("warns when an engine-coupled param is tombstoned, naming the reader", () => {
     const { slots, sections } = without("options.magnitude");
-    const findings = catalog.validateRequiredSlots(slots, sections);
+    const findings = catalogLint.validateRequiredSlots(slots, sections);
     const engine = findings.filter((f) => /path "magnitude"/.test(f.message));
     expect(engine).toEqual([
       expect.objectContaining({
@@ -796,13 +797,13 @@ describe("catalog.validateRequiredSlots", () => {
 
   it("says nothing about a bolster param, whose scaling lives on the slot itself", () => {
     const { slots, sections } = without("mounts.bolster");
-    const findings = catalog.validateRequiredSlots(slots, sections);
+    const findings = catalogLint.validateRequiredSlots(slots, sections);
     expect(findings.some((f) => /mountBolster/.test(f.message))).toBe(false);
   });
 
   it("warns when a slot the app writes to is tombstoned, naming the writer", () => {
     const { slots, sections } = without(REQUIRED_SLOT_IDS.race.id);
-    const findings = catalog.validateRequiredSlots(slots, sections);
+    const findings = catalogLint.validateRequiredSlots(slots, sections);
     expect(findings.some((f) => f.name === REQUIRED_SLOT_IDS.race.id)).toBe(
       true,
     );
@@ -813,7 +814,7 @@ describe("catalog.validateRequiredSlots", () => {
 
   it("warns when a slot game-import.json names is tombstoned", () => {
     const { slots, sections } = without("gear.head");
-    const findings = catalog.validateRequiredSlots(slots, sections);
+    const findings = catalogLint.validateRequiredSlots(slots, sections);
     expect(findings).toEqual([
       expect.objectContaining({
         level: "warn",
@@ -828,7 +829,7 @@ describe("catalog.validateRequiredSlots", () => {
     const { slots, sections } = catalog.compose([
       overlayWith({ sections: { boons: null } }),
     ]);
-    const findings = catalog.validateRequiredSlots(slots, sections);
+    const findings = catalogLint.validateRequiredSlots(slots, sections);
     expect(findings).toEqual([
       expect.objectContaining({
         level: "warn",
@@ -840,10 +841,10 @@ describe("catalog.validateRequiredSlots", () => {
   });
 });
 
-describe("catalog.validate on the composed shipped catalog", () => {
+describe("catalogLint.validate on the composed shipped catalog", () => {
   it("lints clean", () => {
     expect(
-      catalog.validate(
+      catalogLint.validate(
         NW_ITEMS,
         NW_BONUSES,
         undefined,
@@ -856,7 +857,7 @@ describe("catalog.validate on the composed shipped catalog", () => {
   });
 
   it("reports the layer's own stale sectionOrder", () => {
-    const findings = catalog.validate(
+    const findings = catalogLint.validate(
       NW_ITEMS,
       NW_BONUSES,
       undefined,

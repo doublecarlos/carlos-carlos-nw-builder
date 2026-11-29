@@ -2,7 +2,7 @@
 // the build holds, a replacement's seeds never do. Both are checked against the catalog the same
 // way.
 import { describe, expect, it } from "vitest";
-import * as catalog from "../../src/data/catalog";
+import * as catalogLint from "../../src/data/catalog-lint";
 import {
   bonusInputAddress,
   itemStatAddress,
@@ -65,7 +65,7 @@ describe("validatePresets: bonusValues", () => {
   };
   const slots: Slot[] = [];
   const findings = (bonusValues: SectionPreset["bonusValues"]) =>
-    catalog
+    catalogLint
       .validatePresets(
         [{ id: "p", label: "P", section: "s", bonusValues }],
         slots,

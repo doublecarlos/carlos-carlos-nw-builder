@@ -4,6 +4,7 @@ import { describe, it, expect } from "vitest";
 import * as db from "../../src/data/db";
 import * as insignia from "../../src/engine/insignia";
 import * as catalog from "../../src/data/catalog";
+import * as catalogLint from "../../src/data/catalog-lint";
 import {
   resolveBonuses,
   resolveBuild as engineRun,
@@ -886,16 +887,16 @@ describe("the lint over the stable's slot declarations", () => {
   ];
 
   it("passes on a well-formed group, whatever the slots are named", () => {
-    expect(catalog.validateStableSlots(group(1))).toEqual([]);
+    expect(catalogLint.validateStableSlots(group(1))).toEqual([]);
   });
 
   it("passes on the shipped slots", () => {
-    expect(catalog.validateStableSlots(NW_SLOTS.slots)).toEqual([]);
+    expect(catalogLint.validateStableSlots(NW_SLOTS.slots)).toEqual([]);
   });
 
   it("catches a group with no mount row", () => {
     const without = group(1).filter((slot) => slot.id !== "g1.steed");
-    const findings = catalog.validateStableSlots(without);
+    const findings = catalogLint.validateStableSlots(without);
     expect(findings).toHaveLength(1);
     expect(findings[0].message).toContain("0 mount rows");
   });
@@ -904,7 +905,7 @@ describe("the lint over the stable's slot declarations", () => {
     const repointed = group(1).map((slot) =>
       slot.id === "g1.gem-1" ? { ...slot, filter: "gear_ring" } : slot,
     );
-    const findings = catalog.validateStableSlots(repointed);
+    const findings = catalogLint.validateStableSlots(repointed);
     expect(findings).toHaveLength(1);
     expect(findings[0].name).toBe("g1.gem-1");
   });
@@ -916,7 +917,7 @@ describe("the lint over the stable's slot declarations", () => {
         ? { ...slot, stable: { group: 1, role: "insignia" as const, index: 1 } }
         : slot,
     );
-    const findings = catalog.validateStableSlots(clashing);
+    const findings = catalogLint.validateStableSlots(clashing);
     expect(findings).toHaveLength(1);
     expect(findings[0].message).toContain("already taken");
   });
@@ -927,14 +928,14 @@ describe("the lint over the stable's slot declarations", () => {
         ? { ...slot, stable: { group: 1, role: "insignia" as const } }
         : slot,
     );
-    expect(catalog.validateStableSlots(unindexed)).toHaveLength(1);
+    expect(catalogLint.validateStableSlots(unindexed)).toHaveLength(1);
   });
 
   it("catches a group with too few insignia rows", () => {
     const short = group(1).filter(
       (slot) => slot.id !== "g1.gem-3" && slot.id !== "g1.gem-4",
     );
-    const findings = catalog.validateStableSlots(short);
+    const findings = catalogLint.validateStableSlots(short);
     expect(findings.some((f) => f.message.includes("needs 3 or 4"))).toBe(true);
   });
 });

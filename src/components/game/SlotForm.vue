@@ -20,6 +20,7 @@ import FormSection from "../ui/FormSection.vue";
 import FormSectionDescription from "../ui/FormSectionDescription.vue";
 import IdField from "../ui/IdField.vue";
 import * as catalog from "../../data/catalog";
+import * as catalogLint from "../../data/catalog-lint";
 import { useEditorDraft } from "../../composables/useEditorDraft";
 import { resolvedOptions } from "../../lib/param-options";
 import { booleanOptions } from "../../lib/boolean-label";
@@ -237,7 +238,7 @@ const pathConflict = computed(() =>
 
 /** What breaks outside the catalog if this slot is deleted, shown beside Delete. */
 const requiredReason = computed(() =>
-  props.source ? catalog.requiredSlotReason(props.source) : null,
+  props.source ? catalogLint.requiredSlotReason(props.source) : null,
 );
 
 function addOption() {

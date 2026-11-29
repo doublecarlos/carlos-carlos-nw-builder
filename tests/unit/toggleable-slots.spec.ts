@@ -6,7 +6,7 @@ import { describe, it, expect } from "vitest";
 import * as db from "../../src/data/db";
 import * as bonus from "../../src/engine/bonus";
 import * as engine from "../../src/engine/engine";
-import * as catalog from "../../src/data/catalog";
+import * as catalogLint from "../../src/data/catalog-lint";
 import * as storage from "../../src/storage/storage";
 import { expandSlots, rowSlot } from "../../src/lib/item-picker-list";
 import { isDisabled, isToggleable } from "../../src/lib/slot-toggle";
@@ -213,7 +213,7 @@ describe("authoring", () => {
   });
 
   it("rejects the property on a slot that holds no pick", () => {
-    const findings = catalog.validateSlots([
+    const findings = catalogLint.validateSlots([
       {
         id: "options.duration",
         label: "Duration",

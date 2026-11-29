@@ -3,7 +3,7 @@
 // accepts. Built on a purpose-made catalog so a data edit cannot move these.
 import { describe, it, expect } from "vitest";
 import * as db from "../../src/data/db";
-import * as catalog from "../../src/data/catalog";
+import * as catalogLint from "../../src/data/catalog-lint";
 import * as storage from "../../src/storage/storage";
 import {
   migrateAutoReplacements,
@@ -165,7 +165,7 @@ describe("the automatic pass", () => {
 
 describe("validating an autoReplace stub", () => {
   const lint = (list: Item[], bonuses: Bonus[] = []) =>
-    catalog
+    catalogLint
       .validateReplacements(list, NW_SCHEMA, bonuses)
       .map((finding) => `${finding.name}: ${finding.message}`);
 

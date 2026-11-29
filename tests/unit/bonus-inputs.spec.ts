@@ -1,7 +1,7 @@
 // Bonus inputs: values a bonus declares for the player to set, read by its grants' `input` leaf.
 import { describe, expect, it } from "vitest";
 import * as db from "../../src/data/db";
-import * as catalog from "../../src/data/catalog";
+import * as catalogLint from "../../src/data/catalog-lint";
 import { toBonusesFile } from "../../src/data/catalogExport";
 import * as engine from "../../src/engine/engine";
 import { explain } from "../../src/engine/conditions";
@@ -258,9 +258,9 @@ describe("numberControl", () => {
   });
 });
 
-describe("catalog.validate: bonus inputs", () => {
+describe("catalogLint.validate: bonus inputs", () => {
   const messages = (bonus: Bonus) =>
-    catalog
+    catalogLint
       .validate([{ ...ring, bonuses: [bonus.id] }], [bonus])
       .filter((finding) => finding.name === bonus.id)
       .map((finding) => `${finding.level}: ${finding.message}`);
@@ -372,7 +372,7 @@ describe("catalog.validate: bonus inputs", () => {
   });
 
   it("checks a build parameter's control", () => {
-    const findings = catalog.validateSlots([
+    const findings = catalogLint.validateSlots([
       {
         id: "p",
         label: "P",

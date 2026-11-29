@@ -3,7 +3,7 @@
 // only what the player reads changes.
 import { describe, expect, it } from "vitest";
 import * as db from "../../src/data/db";
-import * as catalog from "../../src/data/catalog";
+import * as catalogLint from "../../src/data/catalog-lint";
 import * as engine from "../../src/engine/engine";
 import { inputEntries } from "../../src/engine/inputs";
 import { writeInput } from "../../src/lib/build-inputs";
@@ -127,9 +127,9 @@ describe("a labeled rank input", () => {
   });
 });
 
-describe("catalog.validate: value labels", () => {
+describe("catalogLint.validate: value labels", () => {
   const slotErrors = (overrides: Partial<BuildParameterSlot>) =>
-    catalog
+    catalogLint
       .validateSlots([{ ...rank, ...overrides }])
       .filter((finding) => finding.level === "error")
       .map((finding) => finding.name);
@@ -159,7 +159,7 @@ describe("catalog.validate: value labels", () => {
         },
       },
     };
-    const findings = catalog
+    const findings = catalogLint
       .validate([{ ...items[0] }], [own], undefined, [], slots, [
         { id: "gear", label: "Gear", slotIds: [] },
         { id: "shared", label: "Shared inputs", slotIds: [] },

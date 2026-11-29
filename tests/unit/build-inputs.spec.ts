@@ -2,7 +2,7 @@
 // every declared value.
 import { describe, expect, it } from "vitest";
 import * as db from "../../src/data/db";
-import * as catalog from "../../src/data/catalog";
+import * as catalogLint from "../../src/data/catalog-lint";
 import * as engine from "../../src/engine/engine";
 import {
   bonusStatAddress,
@@ -136,17 +136,19 @@ describe("inputKey", () => {
 
 describe("checkBounds", () => {
   it("accepts a default within its bounds", () => {
-    expect(catalog.checkBounds({ min: 0, max: 3, default: 1 }, "x")).toBeNull();
+    expect(
+      catalogLint.checkBounds({ min: 0, max: 3, default: 1 }, "x"),
+    ).toBeNull();
   });
 
   it("names a non-numeric bound", () => {
-    expect(catalog.checkBounds({ min: 0, max: "3", default: 1 }, "x")).toBe(
+    expect(catalogLint.checkBounds({ min: 0, max: "3", default: 1 }, "x")).toBe(
       "x has a non-numeric min/max/default",
     );
   });
 
   it("names a default outside its bounds", () => {
-    expect(catalog.checkBounds({ min: 0, max: 3, default: 5 }, "x")).toBe(
+    expect(catalogLint.checkBounds({ min: 0, max: 3, default: 5 }, "x")).toBe(
       "x default: value 5 must be between 0 and 3",
     );
   });

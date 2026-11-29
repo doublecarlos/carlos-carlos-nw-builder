@@ -4,6 +4,7 @@
 // trapped in the browser that authored it.
 import { describe, it, expect } from "vitest";
 import * as catalog from "../../src/data/catalog";
+import * as catalogLint from "../../src/data/catalog-lint";
 import * as bonus from "../../src/engine/bonus";
 import { evaluate } from "../../src/engine/conditions";
 import { NW_SCHEMA } from "../../src/data/data";
@@ -321,7 +322,7 @@ describe("catalog.referencedOverlay: slots travel with a build", () => {
   });
 });
 
-describe("catalog.validateParamSchema", () => {
+describe("catalogLint.validateParamSchema", () => {
   const schema: Schema = { ...NW_SCHEMA, roles: { dps: NW_SCHEMA.roles.dps } };
 
   const listParam = (path: string, values: string[]): Slot => ({
@@ -337,12 +338,12 @@ describe("catalog.validateParamSchema", () => {
 
   it("accepts a role option the schema knows", () => {
     expect(
-      catalog.validateParamSchema([listParam("role", ["dps"])], schema),
+      catalogLint.validateParamSchema([listParam("role", ["dps"])], schema),
     ).toEqual([]);
   });
 
   it("rejects a role option the schema does not know", () => {
-    const findings = catalog.validateParamSchema(
+    const findings = catalogLint.validateParamSchema(
       [listParam("role", ["dps", "bard-support"])],
       schema,
     );
@@ -353,7 +354,7 @@ describe("catalog.validateParamSchema", () => {
   });
 
   it("rejects a forte option that is not a real stat key", () => {
-    const findings = catalog.validateParamSchema(
+    const findings = catalogLint.validateParamSchema(
       [listParam("forte.primary", ["power_p", "not_a_stat"])],
       schema,
     );
@@ -364,12 +365,15 @@ describe("catalog.validateParamSchema", () => {
 
   it("leaves a param the schema has no say over alone", () => {
     expect(
-      catalog.validateParamSchema([listParam("myThing", ["whatever"])], schema),
+      catalogLint.validateParamSchema(
+        [listParam("myThing", ["whatever"])],
+        schema,
+      ),
     ).toEqual([]);
   });
 });
 
-describe("catalog.validateParamReaders", () => {
+describe("catalogLint.validateParamReaders", () => {
   const shipped = shippedParam();
   const reader: Bonus = {
     id: "reads-it",
@@ -379,7 +383,7 @@ describe("catalog.validateParamReaders", () => {
 
   it("warns when a shipped param a bonus gates on has been removed", () => {
     const remaining = catalog.base().slots.filter((s) => s.id !== shipped.id);
-    const findings = catalog.validateParamReaders(remaining, [reader]);
+    const findings = catalogLint.validateParamReaders(remaining, [reader]);
 
     expect(findings).toHaveLength(1);
     expect(findings[0].level).toBe("warn");
@@ -389,7 +393,7 @@ describe("catalog.validateParamReaders", () => {
 
   it("says nothing while the param is still there", () => {
     expect(
-      catalog.validateParamReaders(catalog.base().slots, [reader]),
+      catalogLint.validateParamReaders(catalog.base().slots, [reader]),
     ).toEqual([]);
   });
 
@@ -399,7 +403,7 @@ describe("catalog.validateParamReaders", () => {
       id: "unrelated",
       grants: [{ when: { toggle: "combat" }, stats: {} }],
     };
-    const findings = catalog.validateParamReaders(remaining, [
+    const findings = catalogLint.validateParamReaders(remaining, [
       reader,
       unrelated,
     ]);

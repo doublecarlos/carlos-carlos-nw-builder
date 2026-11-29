@@ -99,7 +99,7 @@ describe("Db.itemByGameId", () => {
   });
 
   it("keeps both claimants even when they share a filter -- validate's job, not the index's", () => {
-    // catalog.validate flags same-filter claimants as ambiguous (an error); the index itself
+    // catalogLint.validate flags same-filter claimants as ambiguous (an error); the index itself
     // still degrades gracefully rather than dropping one silently.
     const overlay = catalog.upsert(
       catalog.upsert(catalog.emptyOverlay(), "items", "a", {
