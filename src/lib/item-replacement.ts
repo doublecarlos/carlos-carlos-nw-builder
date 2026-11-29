@@ -1,7 +1,7 @@
 // An `Item.replacedBy` entry is either a bare item id or an `ItemReplacement` carrying seed
 // values. Every reader goes through these helpers so the two shapes stay interchangeable, the
 // same convention bonus-attachment.ts keeps for `Item.bonuses`.
-import type { BonusValues, ItemReplacement, StatValues } from "../types";
+import type { BonusValues, Item, ItemReplacement, StatValues } from "../types";
 
 export const replacementIdOf = (entry: string | ItemReplacement): string =>
   typeof entry === "string" ? entry : entry.item;
@@ -20,3 +20,7 @@ export const replacementBonusValuesOf = (
 /** Whether this hop is applied without asking: a rename or other stat-neutral swap. */
 export const isAutoReplacement = (entry: string | ItemReplacement): boolean =>
   typeof entry !== "string" && entry.autoReplace === true;
+
+/** Whether `item` is an `autoReplace` stub: an old id kept only to forward to its replacement. */
+export const isAutoStub = (item: Item | null | undefined): boolean =>
+  !!item?.replacedBy && isAutoReplacement(item.replacedBy);

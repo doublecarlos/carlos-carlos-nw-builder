@@ -481,6 +481,17 @@ export function remove(
   return next;
 }
 
+/** Move the item entry under `from`, a tombstone included, onto `to`, its `id` with it.
+ *  Unchanged when there is nothing under `from` or `to` already has an entry. */
+export function moveItem(overlay: CatalogOverlay, from: string, to: string) {
+  const entry = overlay.items[from];
+  if (entry === undefined || to in overlay.items) return overlay;
+  const next = clone(overlay);
+  delete next.items[from];
+  next.items[to] = entry && { ...entry, id: to };
+  return next;
+}
+
 /** Forget an override so the base entry shows through again. */
 export function revert(
   overlay: CatalogOverlay,
