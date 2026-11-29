@@ -1,6 +1,6 @@
 // End-to-end coverage for retiring an item: `Item.hideFromPicker` withholds it from pickers
 // offering a new choice, and `Item.replacedBy` offers a build holding it a swap onto its
-// successor -- an offer, never an automatic redirect, so accepting it is a visible change.
+// successor: an offer the player accepts, unless the hop is marked `autoReplace`.
 //
 // Items are built through the real layer editor rather than by editing shipped game data, the
 // same way item-picker-hide-from-picker.spec.ts does for the grant-level flag: nothing shipped
@@ -123,6 +123,31 @@ test("a retirement carries its own value onto the replacement's dynamic stat", a
   await expect(page.getByTestId("retired-items")).toHaveCount(0);
   await expect(pickerInput(row)).toHaveValue(NEW_ITEM);
   await expect(row.getByTestId("slot-dynamic:power")).toHaveValue("200");
+});
+
+// An automatic replacement is a rename: the catalog change itself moves the build onto the
+// replacement, with no offer left to accept.
+test("an automatic replacement moves the build without an offer", async ({
+  page,
+}) => {
+  await openBuilder(page);
+  await addLayer(page);
+  await openLayer(page);
+  await createItem(page, OLD_ITEM);
+  await createItem(page, NEW_ITEM);
+
+  await openBuild(page);
+  await chooseItem(page, "gear.ring1", OLD_ITEM);
+
+  await openLayer(page);
+  await retireItem(page, OLD_ITEM, NEW_ITEM);
+  await page.getByTestId("item-replaced-by-auto").click();
+
+  await openBuild(page);
+  const row = slotRow(page, "gear.ring1");
+  await row.scrollIntoViewIfNeeded();
+  await expect(pickerInput(row)).toHaveValue(NEW_ITEM);
+  await expect(page.getByTestId("retired-items")).toHaveCount(0);
 });
 
 // A retirement can carry a bonus setting: a fixed variant retired onto an item with a setting

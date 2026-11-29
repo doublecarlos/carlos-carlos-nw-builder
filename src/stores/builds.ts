@@ -30,6 +30,7 @@ import {
   unpackNotice,
   type UnpackedCatalog,
 } from "./buildCatalog";
+import { migrateAutoReplacements } from "../storage/migrations/catalog/item-ids";
 import { migrateSharedInputs } from "../storage/migrations/catalog/shared-inputs";
 import {
   clearSlotContents,
@@ -145,16 +146,21 @@ export function restoreSnapshot(json: string) {
 
 // --- slot availability ----------------------------------------------------------------------
 
-/** Brings `b` in line with the catalog in place: moves the input values the catalog relocated,
- *  then empties its unavailable slots. Every way a build meets the catalog ends here: a load,
- *  an import, an undo restore, a catalog change and every edit. `prev` is the catalog `b` was
- *  last in line with, when known. */
+/** Brings `b` in line with the catalog in place: applies the automatic item replacements,
+ *  moves the input values the catalog relocated, then empties its unavailable slots. Every way
+ *  a build meets the catalog ends here: a load, an import, an undo restore, a catalog change
+ *  and every edit. `prev` is the catalog `b` was last in line with, when known. */
 function syncStored(
   b: Build,
   prev?: Db,
 ): { moved: boolean; cleared: string[] } {
   const db = engineDb.value;
-  const moved = migrateSharedInputs(db, b, prev);
+  // Computed on the raw build, as the migration may clone the context and `structuredClone`
+  // rejects a proxy; written back through `b` so the change is reactive.
+  const raw = toRaw(b);
+  const replaced = migrateAutoReplacements(db, raw);
+  if (replaced !== raw) Object.assign(b, replaced);
+  const moved = migrateSharedInputs(db, b, prev) || replaced !== raw;
   const { cleared } = pruneUnavailableSlots(db, toRaw(b));
   for (const slotId of cleared) {
     const slot = db.slotById.get(slotId);

@@ -6,6 +6,7 @@
 import { NW_SCHEMA } from "../data/data";
 import {
   replacementBonusValuesOf,
+  isAutoReplacement,
   replacementIdOf,
   replacementValuesOf,
 } from "./item-replacement";
@@ -46,6 +47,8 @@ export interface ItemDraft {
   /** Both halves optional and independent; see `Item.hideFromPicker` / `Item.replacedBy`. */
   hideFromPicker: boolean;
   replacedBy: string;
+  /** `ItemReplacement.autoReplace`: builds move without being asked. */
+  replacedByAuto: boolean;
   /** `ItemReplacement.values` as rows; empty writes the bare-id form back out. */
   replacedByValues: { stat: string; value: number | string | null }[];
   /** `ItemReplacement.bonusValues`, by bonus id. */
@@ -102,6 +105,9 @@ export function buildDraft(item: Item | null | undefined): ItemDraft {
     maxCopies: source.maxCopies ?? null,
     hideFromPicker: source.hideFromPicker ?? false,
     replacedBy: source.replacedBy ? replacementIdOf(source.replacedBy) : "",
+    replacedByAuto: source.replacedBy
+      ? isAutoReplacement(source.replacedBy)
+      : false,
     replacedByValues: entriesToRows(
       source.replacedBy ? replacementValuesOf(source.replacedBy) : {},
       (stat, value) => ({ stat, value: value ?? null }),
@@ -174,7 +180,7 @@ export function toItem(local: ItemDraft, ctx: ItemDraftContext): Item {
   if (local.hideFromPicker) item.hideFromPicker = true;
   if (local.replacedBy.trim()) {
     const target = local.replacedBy.trim();
-    // Bare string unless a seed is set, so the simple case stays simple in the JSON.
+    // Bare string unless a seed or the flag is set, so the simple case stays simple in the JSON.
     const values: StatValues = rowsToEntries(
       local.replacedByValues,
       (row) => row.stat,
@@ -188,6 +194,7 @@ export function toItem(local: ItemDraft, ctx: ItemDraftContext): Item {
     const replacement: ItemReplacement = { item: target };
     putIfSet(replacement, "values", values);
     putIfSet(replacement, "bonusValues", bonusValues);
+    if (local.replacedByAuto) replacement.autoReplace = true;
     item.replacedBy =
       Object.keys(replacement).length > 1 ? replacement : target;
   }
@@ -292,11 +299,19 @@ const CHECKS: DiffCheck<Item>[] = [
         ? "hide from pickers"
         : "offer in pickers again"
       : null,
-  (old, nw) =>
-    JSON.stringify(replacementOf(old.replacedBy)) !==
-    JSON.stringify(replacementOf(nw.replacedBy))
-      ? `edit replaced by → ${replacementOf(nw.replacedBy)?.item ?? "(none)"}`
-      : null,
+  (old, nw) => {
+    const before = replacementOf(old.replacedBy);
+    const after = replacementOf(nw.replacedBy);
+    if (JSON.stringify(before) === JSON.stringify(after)) return null;
+    const rest = (entry: ItemReplacement | null) =>
+      entry && JSON.stringify({ ...entry, autoReplace: undefined });
+    // The toggle alone gets its own label, as the target did not change.
+    if (before && after && rest(before) === rest(after))
+      return after.autoReplace
+        ? "apply replacement automatically"
+        : "offer replacement instead";
+    return `edit replaced by → ${after?.item ?? "(none)"}`;
+  },
   (old, nw) =>
     JSON.stringify(old.allowedClass) !== JSON.stringify(nw.allowedClass)
       ? "edit classes"

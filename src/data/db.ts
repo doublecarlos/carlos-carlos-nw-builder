@@ -13,6 +13,7 @@ import {
   NW_TAGS,
 } from "./data";
 import {
+  isAutoReplacement,
   replacementBonusValuesOf,
   replacementIdOf,
   replacementValuesOf,
@@ -44,6 +45,7 @@ import type {
   TagDef,
   FilterDefaultsMap,
   FilterFieldsMap,
+  ReplacementHops,
 } from "../types";
 
 const pushTo = <K>(map: Map<K, string[]>, key: K, value: string) => {
@@ -68,39 +70,21 @@ const byItemLevel = (a: Item, b: Item) =>
 /** Cap on `replacedBy` hops: a longer chain is authoring damage, not a real case. */
 const REPLACEMENT_DEPTH = 8;
 
-/**
- * The item a retired id would migrate to, or null when there is none.
- *
- * Not consulted by `Db.get`: a retirement is an offer, so a build keeps reading as the item it
- * holds until the player accepts. A cycle, dangle or over-long chain stops on the last entry
- * that resolved; `validateReplacements` reports all three.
- */
-function endOfChain(byId: Map<string, Item>, id: string): Item | null {
-  let item = byId.get(id) ?? null;
-  const seen = new Set<string>([id]);
-  for (let hop = 0; hop < REPLACEMENT_DEPTH; hop++) {
-    if (!item?.replacedBy) break;
-    const next = replacementIdOf(item.replacedBy);
-    if (seen.has(next)) break;
-    const replacement = byId.get(next);
-    if (!replacement) break;
-    seen.add(next);
-    item = replacement;
-  }
-  return item && item.id !== id ? item : null;
-}
-
 /** Every `replacedBy` entry along `id`'s chain, in hop order, up to a missing or repeated
- *  item. */
+ *  item. `"auto"` stops before the first hop the player has to accept, as the boundaries apply
+ *  only `autoReplace` hops. A cycle, dangle or over-long chain stops on the last entry that
+ *  resolved; `validateReplacements` reports all three. */
 function chainEntries(
   byId: Map<string, Item>,
   id: string,
+  hops: ReplacementHops = "all",
 ): NonNullable<Item["replacedBy"]>[] {
   const entries: NonNullable<Item["replacedBy"]>[] = [];
   let item = byId.get(id) ?? null;
   const seen = new Set<string>([id]);
   for (let hop = 0; hop < REPLACEMENT_DEPTH; hop++) {
     if (!item?.replacedBy) break;
+    if (hops === "auto" && !isAutoReplacement(item.replacedBy)) break;
     const next = replacementIdOf(item.replacedBy);
     if (seen.has(next)) break;
     const replacement = byId.get(next);
@@ -112,13 +96,29 @@ function chainEntries(
   return entries;
 }
 
+/**
+ * The item `id` would migrate to along `hops`, or null when there is none.
+ *
+ * Not consulted by `Db.get`: lookups never forward, so stored data only ever moves through a
+ * migration.
+ */
+function endOfChain(
+  byId: Map<string, Item>,
+  id: string,
+  hops: ReplacementHops,
+): Item | null {
+  const last = chainEntries(byId, id, hops).at(-1);
+  return last ? (byId.get(replacementIdOf(last)) ?? null) : null;
+}
+
 /** Values a retired id carries forward, merged along the chain with a later hop winning. */
 function collectSeeds(
   byId: Map<string, Item>,
   id: string,
+  hops: ReplacementHops,
 ): Record<string, number> {
   const seeds: Record<string, number> = {};
-  for (const entry of chainEntries(byId, id))
+  for (const entry of chainEntries(byId, id, hops))
     for (const [stat, value] of Object.entries(replacementValuesOf(entry)))
       if (value !== undefined) seeds[stat] = value;
   return seeds;
@@ -128,9 +128,10 @@ function collectSeeds(
 function collectBonusSeeds(
   byId: Map<string, Item>,
   id: string,
+  hops: ReplacementHops,
 ): Record<string, BonusValues> {
   const seeds: Record<string, BonusValues> = {};
-  for (const entry of chainEntries(byId, id))
+  for (const entry of chainEntries(byId, id, hops))
     for (const [bonusId, values] of Object.entries(
       replacementBonusValuesOf(entry),
     )) {
@@ -336,21 +337,21 @@ export function build(
     },
 
     /** See `Db.replacementFor`. */
-    replacementFor(id: string | null | undefined) {
+    replacementFor(id: string | null | undefined, hops = "all") {
       if (id == null || id === "" || id === "-") return null;
-      return endOfChain(byId, id);
+      return endOfChain(byId, id, hops);
     },
 
     /** See `Db.replacementSeeds`. */
-    replacementSeeds(id: string | null | undefined) {
+    replacementSeeds(id: string | null | undefined, hops = "all") {
       if (id == null || id === "" || id === "-") return {};
-      return collectSeeds(byId, id);
+      return collectSeeds(byId, id, hops);
     },
 
     /** See `Db.replacementBonusSeeds`. */
-    replacementBonusSeeds(id: string | null | undefined) {
+    replacementBonusSeeds(id: string | null | undefined, hops = "all") {
       if (id == null || id === "" || id === "-") return {};
-      return collectBonusSeeds(byId, id);
+      return collectBonusSeeds(byId, id, hops);
     },
 
     /** Items selectable in a filter category, in `byItemLevel` order. */

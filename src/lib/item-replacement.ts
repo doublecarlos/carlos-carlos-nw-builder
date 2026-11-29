@@ -16,3 +16,7 @@ export const replacementBonusValuesOf = (
   entry: string | ItemReplacement,
 ): Record<string, BonusValues> =>
   typeof entry === "string" ? {} : (entry.bonusValues ?? {});
+
+/** Whether this hop is applied without asking: a rename or other stat-neutral swap. */
+export const isAutoReplacement = (entry: string | ItemReplacement): boolean =>
+  typeof entry !== "string" && entry.autoReplace === true;

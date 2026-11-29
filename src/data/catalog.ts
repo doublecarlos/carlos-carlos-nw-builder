@@ -30,6 +30,7 @@ import { isQuality } from "../lib/item-quality";
 import { isBadgeTone } from "../lib/tag-badges";
 import {
   replacementBonusValuesOf,
+  isAutoReplacement,
   replacementIdOf,
   replacementValuesOf,
 } from "../lib/item-replacement";
@@ -2368,11 +2369,14 @@ export function validateReplacements(
       });
       continue;
     }
-    // A seed reaches `Build.values` only through a `dynamicStats` entry on the item ending the
-    // chain, so one naming a stat that item lacks is silently dropped at migration.
+    const auto = isAutoReplacement(item.replacedBy);
+    findings.push(...autoReplaceProblems(item));
+    // A seed reaches `Build.values` only through a `dynamicStats` entry on the item the
+    // migration lands on, so one naming a stat that item lacks is silently dropped. An auto hop
+    // lands where its run of auto hops ends; an offer at the end of the whole chain.
     const seeds = Object.entries(replacementValuesOf(item.replacedBy));
     if (seeds.length) {
-      const final = endOfChain(byId, item);
+      const final = endOfChain(byId, item, auto);
       const declared = new Set(
         (final?.dynamicStats ?? []).map((config) => config.stat),
       );
@@ -2407,7 +2411,7 @@ export function validateReplacements(
     // Bonus seeds land only on a bonus the item ending the chain carries.
     const bonusSeeds = replacementBonusValuesOf(item.replacedBy);
     if (Object.keys(bonusSeeds).length) {
-      const carried = new Set(endOfChain(byId, item)?.bonuses ?? []);
+      const carried = new Set(endOfChain(byId, item, auto)?.bonuses ?? []);
       const problems = [
         ...bonusValuesProblems(bonusSeeds, bonusById),
         ...Object.keys(bonusSeeds)
@@ -2446,11 +2450,59 @@ export function validateReplacements(
   return findings;
 }
 
-/** The item a chain ends on, or undefined if it cycles or dangles (reported separately). */
-function endOfChain(byId: Map<string, Item>, start: Item): Item | undefined {
+/** Fields an `autoReplace` stub may carry: its identity, the hidden flag and the hop itself.
+ *  Nothing reads anything else on it, so more would rot into a stale duplicate. */
+const AUTO_STUB_FIELDS = new Set([
+  "id",
+  "name",
+  "filter",
+  "hideFromPicker",
+  "replacedBy",
+]);
+
+/** What is wrong with `item` as an `autoReplace` stub; nothing when it is not one. */
+function autoReplaceProblems(item: Item): LintFinding[] {
+  const entry = item.replacedBy;
+  if (!entry || typeof entry === "string" || entry.autoReplace === undefined)
+    return [];
+  const finding = (message: string): LintFinding => ({
+    level: "error",
+    kind: "item",
+    name: item.id,
+    message,
+  });
+  if (typeof entry.autoReplace !== "boolean")
+    return [finding("replacedBy autoReplace must be true or false")];
+  if (!entry.autoReplace) return [];
+  const findings: LintFinding[] = [];
+  if (item.hideFromPicker !== true)
+    findings.push(
+      finding(
+        "an autoReplace stub needs hideFromPicker, or it is offered as a pick",
+      ),
+    );
+  const extra = Object.keys(item).filter((key) => !AUTO_STUB_FIELDS.has(key));
+  if (extra.length)
+    findings.push(
+      finding(
+        `an autoReplace stub carries only its id, name, filter and hideFromPicker; ` +
+          `remove ${extra.join(", ")}`,
+      ),
+    );
+  return findings;
+}
+
+/** The item a chain ends on, or undefined if it cycles or dangles (reported separately).
+ *  `autoOnly` stops before the first hop that is not `autoReplace`. */
+function endOfChain(
+  byId: Map<string, Item>,
+  start: Item,
+  autoOnly = false,
+): Item | undefined {
   const seen = new Set<string>([start.id]);
   let item: Item | undefined = start;
   while (item?.replacedBy) {
+    if (autoOnly && !isAutoReplacement(item.replacedBy)) break;
     const next = replacementIdOf(item.replacedBy);
     if (seen.has(next)) return undefined;
     seen.add(next);

@@ -64,6 +64,23 @@ describe("buildDraft / toItem round trip", () => {
     expect(toItem(buildDraft(seeded), { id: "old2" })).toEqual(seeded);
   });
 
+  // The flag alone forces the object form, as a bare id has nowhere to carry it.
+  it("round-trips an automatic replacement, seeds or not", () => {
+    const stub: Item = {
+      id: "old",
+      name: "Old",
+      filter: "ring",
+      hideFromPicker: true,
+      replacedBy: { item: "new", autoReplace: true },
+    };
+    expect(toItem(buildDraft(stub), { id: "old" })).toEqual(stub);
+    const seeded: Item = {
+      ...stub,
+      replacedBy: { item: "new", values: { power: 3 }, autoReplace: true },
+    };
+    expect(toItem(buildDraft(seeded), { id: "old" })).toEqual(seeded);
+  });
+
   it("round-trips its bonus attachments in order", () => {
     const item: Item = {
       id: "gear",
