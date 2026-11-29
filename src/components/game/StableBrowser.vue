@@ -17,7 +17,7 @@ import TabButton from "../ui/TabButton.vue";
 import ClearableInput from "../ui/ClearableInput.vue";
 import DescriptionText from "../ui/DescriptionText.vue";
 import { ChevronsDownUp, ChevronsUpDown, Plus } from "@lucide/vue";
-import { STABLE_ROLE_FILTER } from "../../data/catalog";
+import { STABLE_ROLE_FILTER } from "../../data/catalog-lint";
 import { PREFERRED_MARK, readGroup } from "../../engine/insignia";
 import { stableCards, type StableCard } from "../../lib/stable-rows";
 import * as stableBrowser from "../../stores/stableBrowser";

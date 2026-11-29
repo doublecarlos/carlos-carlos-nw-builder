@@ -65,6 +65,7 @@ import {
   Upload,
 } from "@lucide/vue";
 import * as catalog from "../data/catalog";
+import * as catalogLint from "../data/catalog-lint";
 import { isRetired, slotLabel } from "../data/db";
 import { showNotice } from "../stores/notice";
 import { navigation } from "../lib/navigation";
@@ -296,8 +297,8 @@ const GROUPS: Record<EditorGroup, GroupDef> = {
     tab: "vocabulary",
     routerKey: "tag",
     noun: "tag",
-    existsIn: (db, id) => catalog.knownTags(db).includes(id),
-    labelIn: (db, id) => (catalog.knownTags(db).includes(id) ? id : null),
+    existsIn: (db, id) => catalogLint.knownTags(db).includes(id),
+    labelIn: (db, id) => (catalogLint.knownTags(db).includes(id) ? id : null),
     rowsFrom: tagRowsFrom,
     createNew: () => newEntry("tags"),
   },
@@ -606,7 +607,7 @@ function tagRowsFrom(catalogDb: Db, ovl: CatalogOverlay): TagRow[] {
   const tombstones = catalog.tombstoneIds(ovl, "tags");
   const removed = new Set(tombstones);
   return editorRows<string, TagRow>(
-    catalog.knownTags(catalogDb).filter((name) => !removed.has(name)),
+    catalogLint.knownTags(catalogDb).filter((name) => !removed.has(name)),
     (name) => ({
       key: name,
       name,
@@ -827,7 +828,7 @@ const bonusOptions = computed<BonusOption[]>(() =>
 
 /** The item form's tag choices, the same list the Vocabulary tab and the condition tag
  *  picker show, so a declared tag no item carries yet is offered too. */
-const tagList = computed(() => catalog.knownTags(db.value));
+const tagList = computed(() => catalogLint.knownTags(db.value));
 
 const changedCount = computed(() => catalog.changedCount(overlay.value));
 
@@ -880,11 +881,14 @@ const allocatableIds = computed(() => {
 
 /** Every tag a new declaration must not repeat: known here or named by any layer. */
 const takenTags = computed(() => [
-  ...new Set([...catalog.knownTags(db.value), ...allocatableIds.value.tags]),
+  ...new Set([
+    ...catalogLint.knownTags(db.value),
+    ...allocatableIds.value.tags,
+  ]),
 ]);
 
 const findings = computed(() =>
-  catalog.validate(
+  catalogLint.validate(
     db.value.items,
     db.value.bonuses,
     undefined,

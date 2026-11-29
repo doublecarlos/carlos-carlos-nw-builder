@@ -3,7 +3,7 @@
 // control shows, never what the engine resolves.
 import { describe, expect, it } from "vitest";
 import * as db from "../../src/data/db";
-import * as catalog from "../../src/data/catalog";
+import * as catalogLint from "../../src/data/catalog-lint";
 import * as engine from "../../src/engine/engine";
 import {
   sharedPickerReaders,
@@ -191,12 +191,12 @@ describe("where a shared picker shows", () => {
   });
 });
 
-describe("catalog.validate: shared pickers", () => {
+describe("catalogLint.validate: shared pickers", () => {
   const validate = (
     slot: Partial<ItemPickerSlot> | Slot,
     extraItems: Item[] = [],
   ) =>
-    catalog
+    catalogLint
       .validateSharedPickers(
         [{ ...place, ...slot } as Slot],
         [...items, ...extraItems],
@@ -248,7 +248,7 @@ describe("catalog.validate: shared pickers", () => {
   it("rejects a picker with neither a label nor a labeled category", () => {
     const { label: _label, ...unlabeled } = place;
     expect(
-      catalog
+      catalogLint
         .validateSharedPickers([unlabeled], items, bonuses, [])
         .map((finding) => finding.message),
     ).toEqual([expect.stringContaining("needs a label")]);

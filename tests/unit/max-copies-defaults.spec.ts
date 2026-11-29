@@ -3,7 +3,7 @@
 import { describe, it, expect } from "vitest";
 import * as db from "../../src/data/db";
 import * as engine from "../../src/engine/engine";
-import * as catalog from "../../src/data/catalog";
+import * as catalogLint from "../../src/data/catalog-lint";
 import { NW_ITEMS } from "../../src/data/data";
 import type {
   Build,
@@ -148,7 +148,7 @@ describe("a cap inherited from the filter", () => {
 
 describe("validateMaxCopies", () => {
   const lint = (items: Item[], filterDefaults: FilterDefaultsMap = {}) =>
-    catalog.validateMaxCopies(items, slots.slots, filterDefaults);
+    catalogLint.validateMaxCopies(items, slots.slots, filterDefaults);
 
   it("warns about the one member of a capped filter carrying no cap", () => {
     const findings = lint([
@@ -201,7 +201,7 @@ describe("validateMaxCopies", () => {
         filter: "test_buff",
       },
     ];
-    const findings = catalog.validateMaxCopies(
+    const findings = catalogLint.validateMaxCopies(
       [item("a", "test_buff", { maxCopies: 1 }), item("b", "test_buff")],
       listSlots,
       {},
@@ -210,6 +210,6 @@ describe("validateMaxCopies", () => {
   });
 
   it("the shipped catalog has no filter left half-capped", () => {
-    expect(catalog.validateMaxCopies(NW_ITEMS)).toEqual([]);
+    expect(catalogLint.validateMaxCopies(NW_ITEMS)).toEqual([]);
   });
 });

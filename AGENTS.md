@@ -94,6 +94,7 @@ catalog data, rewording copy, an unrelated restyle), rewrite the test or skip it
 - `src/components/game` - UI components that know about the game/build/etc, in other words connected to the domain
 - `src/composables` - Vue composables
 - `src/data` - Data-related code
+- `src/data/catalog-lint` - Lint for the composed catalog, one file per part of the catalog. A new pass goes in its part's file and joins `validate` in `index.ts`
 - `src/engine` - Build calculation engine, calculates the final stats, decides what bonuses are active, etc. Does not contain UI code or Vue.
 - `src/lib` - General helper libraries
 - `src/storage` - Deals with storage necessities

@@ -1,7 +1,7 @@
 // A slot without a label of its own reads its category's label, so slots.json need not repeat
 // it. The fill is a read-side concern: authored data and exports keep the slot unlabeled.
 import { describe, it, expect } from "vitest";
-import * as catalog from "../../src/data/catalog";
+import * as catalogLint from "../../src/data/catalog-lint";
 import * as catalogExport from "../../src/data/catalogExport";
 import * as db from "../../src/data/db";
 import { NW_SCHEMA } from "../../src/data/data";
@@ -72,9 +72,9 @@ describe("slot labels from categories", () => {
   });
 });
 
-describe("catalog.validateSlotLabels", () => {
+describe("catalogLint.validateSlotLabels", () => {
   it("warns on a slot with neither a label nor a labeled category", () => {
-    const findings = catalog.validateSlotLabels(slots, filters);
+    const findings = catalogLint.validateSlotLabels(slots, filters);
     expect(findings.map((finding) => [finding.level, finding.name])).toEqual([
       ["warn", "gear.plain"],
     ]);
@@ -82,7 +82,7 @@ describe("catalog.validateSlotLabels", () => {
 
   it("does not warn on a separator, which shows no label", () => {
     expect(
-      catalog.validateSlotLabels(
+      catalogLint.validateSlotLabels(
         [{ id: "gear.sep", section: "gear", type: "separator" }],
         [],
       ),
@@ -90,10 +90,10 @@ describe("catalog.validateSlotLabels", () => {
   });
 });
 
-describe("catalog.validateSlots", () => {
+describe("catalogLint.validateSlots", () => {
   // A rowLabel names a row, so a type that renders none has nothing to name.
   it("rejects a row label on a slot that shows no row", () => {
-    const findings = catalog.validateSlots([
+    const findings = catalogLint.validateSlots([
       {
         id: "gear.sep",
         section: "gear",

@@ -12,6 +12,7 @@ import { describe, it, expect } from "vitest";
 import * as db from "../../src/data/db";
 import * as engine from "../../src/engine/engine";
 import * as catalog from "../../src/data/catalog";
+import * as catalogLint from "../../src/data/catalog-lint";
 import { storedListRows } from "../../src/lib/item-picker-list";
 import {
   grantRows,
@@ -347,9 +348,9 @@ describe("stacking on top of a scaled grant", () => {
   });
 });
 
-describe("catalog.validate: scale formulas", () => {
+describe("catalogLint.validate: scale formulas", () => {
   const scaleFindings = (slots: AuthoredSlot[], bonuses: Bonus[]) =>
-    catalog
+    catalogLint
       .validate([], bonuses, schema, [], slots, [], [])
       .filter((f) => f.kind === "bonus" && /scale/.test(f.message));
 

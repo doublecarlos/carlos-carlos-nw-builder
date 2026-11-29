@@ -6,7 +6,7 @@ import { describe, it, expect } from "vitest";
 import * as db from "../../src/data/db";
 import * as bonus from "../../src/engine/bonus";
 import * as engine from "../../src/engine/engine";
-import * as catalog from "../../src/data/catalog";
+import * as catalogLint from "../../src/data/catalog-lint";
 import { evaluate } from "../../src/engine/conditions";
 import { NW_SCHEMA } from "../../src/data/data";
 import type { Build, Item, Schema, Slot, SlotsData } from "../../src/types";
@@ -198,7 +198,7 @@ describe("catalog lint for publishes", () => {
       tags: ["cls"],
       publishes: { role: "dps" },
     };
-    const findings = catalog.validate(
+    const findings = catalogLint.validate(
       [clashing],
       [],
       NW_SCHEMA,
@@ -211,7 +211,7 @@ describe("catalog lint for publishes", () => {
   });
 
   it("accepts a path no parameter declares -- that is the point", () => {
-    const findings = catalog.validate([bard], [], NW_SCHEMA, [], slots);
+    const findings = catalogLint.validate([bard], [], NW_SCHEMA, [], slots);
     expect(findings.some((f) => /publishes/.test(f.message))).toBe(false);
   });
 
@@ -223,7 +223,7 @@ describe("catalog lint for publishes", () => {
       tags: ["cls"],
       publishes: { class: { nested: true } },
     } as unknown as Item;
-    const findings = catalog.validate([bad], [], NW_SCHEMA, [], slots);
+    const findings = catalogLint.validate([bad], [], NW_SCHEMA, [], slots);
     expect(
       findings.some((f) =>
         /must be a string, number or boolean/.test(f.message),
@@ -232,7 +232,7 @@ describe("catalog lint for publishes", () => {
   });
 
   it("does not treat publishes as a misspelled stat", () => {
-    const findings = catalog.validate([bard], [], NW_SCHEMA, [], slots);
+    const findings = catalogLint.validate([bard], [], NW_SCHEMA, [], slots);
     expect(findings.some((f) => /unknown stat/i.test(f.message))).toBe(false);
   });
 });

@@ -2,7 +2,7 @@
 // referencing it in its `inputs`, through the same `input` leaf and `$name` a private input uses.
 import { describe, expect, it } from "vitest";
 import * as db from "../../src/data/db";
-import * as catalog from "../../src/data/catalog";
+import * as catalogLint from "../../src/data/catalog-lint";
 import * as engine from "../../src/engine/engine";
 import { inputEntries } from "../../src/engine/inputs";
 import { bonusInputAddress, writeInput } from "../../src/lib/build-inputs";
@@ -175,9 +175,9 @@ describe("reading a shared input", () => {
   });
 });
 
-describe("catalog.validate: shared inputs", () => {
+describe("catalogLint.validate: shared inputs", () => {
   const messages = (bonus: Bonus, extraSlots: Slot[] = []) =>
-    catalog
+    catalogLint
       .validate(
         [{ ...items[0], bonuses: [bonus.id] }],
         [bonus],
@@ -269,7 +269,7 @@ describe("catalog.validate: shared inputs", () => {
       id: `flag.${overrides.path}`,
       ...overrides,
     });
-    const findings = catalog.validateSlots([
+    const findings = catalogLint.validateSlots([
       flagged({ path: "q", quick: true }),
       flagged({
         path: "s",
@@ -293,7 +293,7 @@ describe("catalog.validate: shared inputs", () => {
   // With no label, its own row and every reader's control would read as the slot id.
   it("rejects a flagged slot with no label", () => {
     const { label: _label, ...unlabeled } = song;
-    const findings = catalog.validateSlots([unlabeled]);
+    const findings = catalogLint.validateSlots([unlabeled]);
     expect(findings.map((finding) => [finding.level, finding.name])).toEqual([
       ["error", song.id],
     ]);
@@ -302,7 +302,7 @@ describe("catalog.validate: shared inputs", () => {
   // A preset or replacement seed writes `bonusValues`, where a shared input is never stored.
   it("rejects bonusValues naming a shared input", () => {
     expect(
-      catalog.bonusValuesProblems(
+      catalogLint.bonusValuesProblems(
         { ballad: { input: { song: true } } },
         new Map([["ballad", ballad]]),
       ),
@@ -311,7 +311,7 @@ describe("catalog.validate: shared inputs", () => {
 
   // Either would silently overwrite the value every reader shares.
   it("warns about defaultParams or a preset naming a shared input", () => {
-    const findings = catalog.validate(
+    const findings = catalogLint.validate(
       [{ ...items[0], defaultParams: { [song.id]: true } }],
       [ballad],
       undefined,

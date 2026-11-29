@@ -15,7 +15,7 @@ import {
   checkSlotAvailability,
   checkSlotParent,
   validateSlotDefaults,
-} from "../data/catalog";
+} from "../data/catalog-lint";
 import { LABELED_SLOT_TYPES, categoryLabel } from "../data/db";
 import {
   LEAF_TYPES,

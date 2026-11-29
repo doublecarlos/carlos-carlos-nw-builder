@@ -6,7 +6,7 @@
 
 import { describe, it, expect } from "vitest";
 import * as db from "../../src/data/db";
-import * as catalog from "../../src/data/catalog";
+import * as catalogLint from "../../src/data/catalog-lint";
 import * as engine from "../../src/engine/engine";
 import { collect } from "../../src/engine/bonus";
 import { NW_ITEMS, NW_SLOTS } from "../../src/data/data";
@@ -371,14 +371,16 @@ describe("resolved scaler map", () => {
 
 // A scaler's `applies` is the only link from a bolster to its items, so a filter or tag
 // nothing carries means a category silently stopped scaling.
-describe("catalog.validateScalerTargets", () => {
+describe("catalogLint.validateScalerTargets", () => {
   it("passes on the shipped catalog", () => {
-    expect(catalog.validateScalerTargets(NW_SLOTS.slots, NW_ITEMS)).toEqual([]);
+    expect(catalogLint.validateScalerTargets(NW_SLOTS.slots, NW_ITEMS)).toEqual(
+      [],
+    );
   });
 
   it("passes when every target is carried", () => {
     expect(
-      catalog.validateScalerTargets(slotsData.slots, [
+      catalogLint.validateScalerTargets(slotsData.slots, [
         mount,
         companion,
         collar,
@@ -387,7 +389,9 @@ describe("catalog.validateScalerTargets", () => {
   });
 
   it("warns about a filter and a tag no item carries", () => {
-    const findings = catalog.validateScalerTargets(slotsData.slots, [collar]);
+    const findings = catalogLint.validateScalerTargets(slotsData.slots, [
+      collar,
+    ]);
     expect(findings.map((f) => [f.level, f.name])).toEqual([
       ["warn", "gear.mountBolster"],
       ["warn", "gear.companionBolster"],
@@ -398,7 +402,7 @@ describe("catalog.validateScalerTargets", () => {
 
   it("ignores a scaler without applies", () => {
     // gear.encounterShare claims no item by design.
-    const findings = catalog.validateScalerTargets(slotsData.slots, []);
+    const findings = catalogLint.validateScalerTargets(slotsData.slots, []);
     expect(findings.some((f) => f.name === "gear.encounterShare")).toBe(false);
   });
 });

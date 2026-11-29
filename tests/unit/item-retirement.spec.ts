@@ -9,6 +9,7 @@
 import { describe, it, expect } from "vitest";
 import * as db from "../../src/data/db";
 import * as catalog from "../../src/data/catalog";
+import * as catalogLint from "../../src/data/catalog-lint";
 import * as storage from "../../src/storage/storage";
 import * as engine from "../../src/engine/engine";
 import {
@@ -456,7 +457,7 @@ describe("migrating onto a dynamic stat", () => {
   });
 
   it("reports a seed the final item declares no dynamicStats entry for", () => {
-    const messages = catalog
+    const messages = catalogLint
       .validateReplacements([
         {
           id: "a",
@@ -474,7 +475,7 @@ describe("migrating onto a dynamic stat", () => {
   });
 
   it("reports a seed naming a stat the schema does not have", () => {
-    const messages = catalog
+    const messages = catalogLint
       .validateReplacements([
         {
           id: "a",
@@ -559,7 +560,7 @@ describe("migrating onto a bonus input", () => {
   });
 
   it("reports a seed for a bonus the replacement does not carry", () => {
-    const messages = catalog
+    const messages = catalogLint
       .validateReplacements(
         [
           {
@@ -752,7 +753,7 @@ describe("the shipped catalog", () => {
   // than a fixture, since the allowlist only matters for what actually ships.
   it("lints clean at error level", () => {
     const base = catalog.base();
-    const errors = catalog
+    const errors = catalogLint
       .validate(
         base.items,
         base.bonuses,
@@ -767,7 +768,7 @@ describe("the shipped catalog", () => {
 
 describe("validateReplacements", () => {
   const messages = (entries: Item[]) =>
-    catalog.validateReplacements(entries).map((finding) => finding.message);
+    catalogLint.validateReplacements(entries).map((finding) => finding.message);
 
   it("passes a chain that ends somewhere real", () => {
     expect(messages([oldRing, newRing])).toEqual([]);

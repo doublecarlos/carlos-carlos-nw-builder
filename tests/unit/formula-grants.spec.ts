@@ -2,7 +2,7 @@
 // formula leaf, and how failures surface. Plus the catalog checks that need the composed data.
 import { describe, expect, it } from "vitest";
 import * as db from "../../src/data/db";
-import * as catalog from "../../src/data/catalog";
+import * as catalogLint from "../../src/data/catalog-lint";
 import * as engine from "../../src/engine/engine";
 import { bonusInputAddress, writeInput } from "../../src/lib/build-inputs";
 import { choseLabel, grantFormulas } from "../../src/lib/bonus-inspector";
@@ -428,7 +428,7 @@ describe("$ inputs", () => {
   });
 });
 
-describe("catalog.validate: formulas", () => {
+describe("catalogLint.validate: formulas", () => {
   const params: Slot[] = [
     {
       id: "p.num",
@@ -460,7 +460,7 @@ describe("catalog.validate: formulas", () => {
     } as BuildParameterSlot,
   ];
   const lint = (bonus: Bonus, extraItems: Item[] = []) =>
-    catalog
+    catalogLint
       .validate(
         [ringFor(bonus.id), ...extraItems],
         [bonus, victim],

@@ -30,7 +30,7 @@ import {
   itemPick,
   leafLayout,
 } from "../../lib/condition-fields";
-import { knownTags } from "../../data/catalog";
+import { knownTags } from "../../data/catalog-lint";
 import type { BonusOption, BuildParameterSlot } from "../../types";
 import type { InputOption } from "../../lib/bonus-draft";
 

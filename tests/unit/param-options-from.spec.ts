@@ -3,6 +3,7 @@
 // happens entirely in the item editor -- including for items an overlay added.
 import { describe, it, expect } from "vitest";
 import * as catalog from "../../src/data/catalog";
+import * as catalogLint from "../../src/data/catalog-lint";
 import * as db from "../../src/data/db";
 import {
   isListValue,
@@ -164,33 +165,33 @@ describe("db.build resolves optionsFrom", () => {
   });
 });
 
-describe("catalog.validateSlots: the optionsFrom rules", () => {
+describe("catalogLint.validateSlots: the optionsFrom rules", () => {
   const withSelector = (
     optionsFrom: BuildParameterSlot["optionsFrom"],
     extra: Partial<BuildParameterSlot> = {},
   ): Slot => ({ ...derivedSlot, optionsFrom, ...extra });
 
   it("accepts a well-formed tag selector", () => {
-    expect(catalog.validateSlots([withSelector({ tags: ["cls"] })])).toEqual(
-      [],
-    );
+    expect(
+      catalogLint.validateSlots([withSelector({ tags: ["cls"] })]),
+    ).toEqual([]);
   });
 
   it("accepts a well-formed filter selector", () => {
-    expect(catalog.validateSlots([withSelector({ filter: "cls" })])).toEqual(
-      [],
-    );
+    expect(
+      catalogLint.validateSlots([withSelector({ filter: "cls" })]),
+    ).toEqual([]);
   });
 
   it("rejects a selector with neither filter nor tags", () => {
-    const findings = catalog.validateSlots([withSelector({})]);
+    const findings = catalogLint.validateSlots([withSelector({})]);
     expect(
       findings.some((f) => /neither a filter nor tags/.test(f.message)),
     ).toBe(true);
   });
 
   it("rejects a selector with both", () => {
-    const findings = catalog.validateSlots([
+    const findings = catalogLint.validateSlots([
       withSelector({ filter: "cls", tags: ["cls"] }),
     ]);
     expect(findings.some((f) => /both a filter and tags/.test(f.message))).toBe(
@@ -199,7 +200,7 @@ describe("catalog.validateSlots: the optionsFrom rules", () => {
   });
 
   it("rejects a slot declaring both options and optionsFrom", () => {
-    const findings = catalog.validateSlots([
+    const findings = catalogLint.validateSlots([
       withSelector(
         { tags: ["cls"] },
         { options: [{ value: "a", label: "A" }] },
@@ -211,7 +212,7 @@ describe("catalog.validateSlots: the optionsFrom rules", () => {
   });
 
   it("rejects optionsFrom on a param that is not a list", () => {
-    const findings = catalog.validateSlots([
+    const findings = catalogLint.validateSlots([
       withSelector({ tags: ["cls"] }, { paramType: "number" }),
     ]);
     expect(
@@ -220,14 +221,14 @@ describe("catalog.validateSlots: the optionsFrom rules", () => {
   });
 });
 
-describe("catalog.validateSlots: a list param's empty value", () => {
+describe("catalogLint.validateSlots: a list param's empty value", () => {
   const inline: BuildParameterSlot = {
     ...derivedSlot,
     optionsFrom: undefined,
     options: [{ value: "a", label: "A" }],
   };
   const messages = (slot: BuildParameterSlot) =>
-    catalog.validateSlots([slot]).map((f) => f.message);
+    catalogLint.validateSlots([slot]).map((f) => f.message);
 
   // The picker draws the empty row, so an authored "" option would show a second one.
   it("rejects an authored option with an empty value", () => {
@@ -272,7 +273,7 @@ describe("the allowedClass lint reads resolved options", () => {
       allowedClass: ["cls-bardd"],
     };
 
-    const findings = catalog.validate(
+    const findings = catalogLint.validate(
       [...items, restricted, typo],
       [],
       NW_SCHEMA,

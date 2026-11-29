@@ -2,6 +2,7 @@
 // and lint rejects a parent the layout cannot honor.
 import { describe, expect, it } from "vitest";
 import * as catalog from "../../src/data/catalog";
+import * as catalogLint from "../../src/data/catalog-lint";
 import { NW_BONUSES, NW_ITEMS, NW_SLOTS } from "../../src/data/data";
 import {
   groupUnderParents,
@@ -189,7 +190,7 @@ describe("catalog.moveSlot with nested slots", () => {
   });
 });
 
-describe("catalog.checkSlotParent", () => {
+describe("catalogLint.checkSlotParent", () => {
   const items: Item[] = [
     { id: "relic", name: "Relic", filter: "p", tags: ["artifact"] },
     { id: "gem", name: "Gem", filter: "c1", tags: ["artifact"] },
@@ -197,7 +198,7 @@ describe("catalog.checkSlotParent", () => {
   const refs = (slots: Slot[]) => ({ items, bonuses: [], slots });
 
   it("accepts a well-formed parent", () => {
-    expect(catalog.checkSlotParent(c1, refs(members))).toEqual([]);
+    expect(catalogLint.checkSlotParent(c1, refs(members))).toEqual([]);
   });
 
   it("rejects a parent the layout cannot nest under", () => {
@@ -237,7 +238,7 @@ describe("catalog.checkSlotParent", () => {
       [picker("p", { parent: "a" }), members, "has nested slots"],
     ];
     for (const [slot, slots, message] of cases)
-      expect(catalog.checkSlotParent(slot, refs(slots))).toEqual([
+      expect(catalogLint.checkSlotParent(slot, refs(slots))).toEqual([
         expect.stringContaining(message),
       ]);
   });
@@ -247,14 +248,14 @@ describe("catalog.checkSlotParent", () => {
       availableWhen: { equipped: { tag: "artifact" } },
     });
     const slots = [a, gated, c1];
-    expect(catalog.checkSlotParent(c1, refs(slots))).toEqual([
+    expect(catalogLint.checkSlotParent(c1, refs(slots))).toEqual([
       expect.stringContaining("own pick"),
     ]);
   });
 
   it("finds nothing wrong with the shipped slots", () => {
     expect(
-      catalog.validateSlotParents({
+      catalogLint.validateSlotParents({
         items: NW_ITEMS,
         bonuses: NW_BONUSES,
         slots: NW_SLOTS.slots,

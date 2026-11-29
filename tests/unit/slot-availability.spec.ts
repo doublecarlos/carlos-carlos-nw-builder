@@ -4,7 +4,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import * as db from "../../src/data/db";
 import * as engine from "../../src/engine/engine";
 import * as catalog from "../../src/data/catalog";
-import { checkSlotAvailability } from "../../src/data/catalog";
+import * as catalogLint from "../../src/data/catalog-lint";
+import { checkSlotAvailability } from "../../src/data/catalog-lint";
 import { rowSlot } from "../../src/lib/item-picker-list";
 import {
   clearSlotContents,
@@ -460,7 +461,7 @@ describe("load validation", () => {
 
   it("finds nothing wrong with the shipped gear mod slots", () => {
     const base = catalog.base();
-    const findings = catalog.validateSlotAvailability({
+    const findings = catalogLint.validateSlotAvailability({
       items: base.items,
       bonuses: base.bonuses,
       slots: base.slots,
