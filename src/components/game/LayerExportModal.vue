@@ -10,7 +10,6 @@ import { computed, ref, watch, watchEffect } from "vue";
 import { Copy, Download, Save } from "@lucide/vue";
 import BaseButton from "../ui/BaseButton.vue";
 import BaseModal from "../ui/BaseModal.vue";
-import BaseTooltip from "../ui/BaseTooltip.vue";
 import CodeBlock from "../ui/CodeBlock.vue";
 import TabStrip from "../ui/TabStrip.vue";
 import TabButton from "../ui/TabButton.vue";
@@ -178,7 +177,7 @@ function downloadExport() {
     @close="emit('close')"
   >
     <div class="flex min-h-0 flex-1 flex-col overflow-y-auto p-4">
-      <div class="mb-1.5 flex flex-wrap items-end gap-2">
+      <div class="mb-1.5">
         <TabStrip>
           <TabButton
             :active="effectiveTab === 'overlay'"
@@ -195,24 +194,23 @@ function downloadExport() {
             >
           </template>
         </TabStrip>
-        <span class="flex-1"></span>
-        <BaseButton @click="copyExport"><Copy />Copy</BaseButton>
-        <BaseButton @click="downloadExport"><Download />Download</BaseButton>
-        <BaseTooltip
-          v-if="effectiveTab !== 'overlay'"
-          :text="`Writes ${exportName} into the repo through the local server started by \`npm run dev\` or \`npm run data-server\`.`"
-        >
-          <BaseButton
-            :disabled="saving || !writeback"
-            data-testid="layer-export-save"
-            @click="sendToLocalServer"
-            ><Save />{{
-              saving ? "Sending…" : "Send to local server"
-            }}</BaseButton
-          >
-        </BaseTooltip>
       </div>
       <CodeBlock :value="exportText" :rows="20" class="w-full" />
+      <!-- One group under the code, so the tab strip keeps its row on every tab. -->
+      <div class="mt-2 flow-wrap flex justify-end gap-2">
+        <BaseButton @click="copyExport"><Copy />Copy</BaseButton>
+        <BaseButton @click="downloadExport"><Download />Download</BaseButton>
+        <BaseButton
+          v-if="effectiveTab !== 'overlay'"
+          :title="`Writes ${exportName} into the repo through the local server started by \`npm run dev\` or \`npm run data-server\`.`"
+          :disabled="saving || !writeback"
+          data-testid="layer-export-save"
+          @click="sendToLocalServer"
+          ><Save />{{
+            saving ? "Sending…" : "Send to local server"
+          }}</BaseButton
+        >
+      </div>
       <p
         v-if="saveStatus"
         class="mt-1"
