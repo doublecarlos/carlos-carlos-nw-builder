@@ -4,9 +4,8 @@
 import { describe, it, expect } from "vitest";
 import fixtures from "./fixture.json";
 import * as db from "../../src/data/db";
-import * as engine from "../../src/engine/engine";
 import type { Build } from "../../src/types";
-import { compareFixture, format } from "./harness";
+import { compareFixture, format, resolveFixtureBuild } from "./harness";
 
 // fixture.json is loaded as `any` by JSON import; we cast it to the shape
 // `compareFixture` expects without claiming full `Build` compatibility.
@@ -61,7 +60,7 @@ describe("golden fixtures", () => {
 describe("ehp variants", () => {
   const built = db.fromData();
   const build = (fixtures as unknown as Fixture[])[0].build as unknown as Build;
-  const { derived } = engine.resolveBuild(built, build);
+  const { derived } = resolveFixtureBuild(built, build);
   const { ehp } = derived;
 
   it("has the same cases as damage", () => {

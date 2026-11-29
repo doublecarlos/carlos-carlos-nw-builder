@@ -27,7 +27,8 @@ import { gameIdFrom } from "../../lib/ocr-paste";
 import FormSection from "../ui/FormSection.vue";
 import { NW_SCHEMA } from "../../data/data";
 import * as viewport from "../../stores/viewport";
-import { findParamSlot } from "../../lib/build-path";
+import { pathOptions } from "../../lib/picker-path";
+import { isAutoReplacement } from "../../lib/item-replacement";
 import * as catalog from "../../data/catalog";
 import type { EntryStatus } from "../../data/catalog";
 import { useEditorDraft } from "../../composables/useEditorDraft";
@@ -140,11 +141,6 @@ function computeId(local: ItemDraft): string {
     : "";
 }
 
-/** The class vocabulary these checkboxes offer: every distinct value the catalog publishes
- * at `class`, labeled by the item that publishes it. A class param's options are still
- * honored as a fallback, so an overlay declaring the older param-based shape keeps working.
- * Blank values are dropped either way; "no class at all" is not a restriction. */
-const classSlot = computed(() => findParamSlot(props.db.slots, "class"));
 /** This saved item's tags with no label yet, each linked to its form. A new item's draft would
  *  be discarded by the jump, so it offers none until saved. */
 const unlabeledTags = computed(() => {
@@ -166,26 +162,29 @@ const filterOptions = computed(() =>
     label: props.db.filterLabels.get(filter) ?? filter,
   })),
 );
-/** `replacedBy` candidates. This item is left out: a self-reference is a lint error. */
+/** `replacedBy` candidates. This item is left out, since a self-reference is a lint error, and
+ *  so is a rename stub unless it is already the target: it only forwards to its own successor. */
 const replacementOptions = computed(() => [
   { value: "", label: "- not replaced -" },
   ...props.db.items
-    .filter((item) => item.id !== props.source?.id)
+    .filter(
+      (item) =>
+        item.id !== props.source?.id &&
+        (item.id === draft.value.replacedBy ||
+          !item.replacedBy ||
+          !isAutoReplacement(item.replacedBy)),
+    )
     .map((item) => ({ value: item.id, label: `${item.name} (${item.id})` }))
     .sort((a, b) => a.label.localeCompare(b.label)),
 ]);
 
-const classes = computed(() => {
-  const byValue = new Map<string, string>();
-  for (const option of classSlot.value?.options ?? []) {
-    if (option.value) byValue.set(option.value, option.label);
-  }
-  for (const item of props.db.items) {
-    const value = item.publishes?.class;
-    if (typeof value === "string" && value) byValue.set(value, item.name);
-  }
-  return [...byValue].map(([value, label]) => ({ value, label }));
-});
+/** The class vocabulary these checkboxes offer: whatever the slot owning `class` offers. Blank
+ *  values are dropped; "no class at all" is not a restriction. */
+const classes = computed(() =>
+  (pathOptions(props.db.slots, props.db.items, "class") ?? []).filter(
+    (option) => option.value,
+  ),
+);
 
 // Off the composed catalog, so a layer-authored param can be seeded by `defaultParams`
 // exactly like a shipped one.
@@ -361,13 +360,6 @@ function addDynamicStat() {
 }
 function removeDynamicStat(index: number) {
   draft.value.dynamicStats.splice(index, 1);
-}
-
-function addPublishes() {
-  draft.value.publishes.push({ path: "", value: "" });
-}
-function removePublishes(index: number) {
-  draft.value.publishes.splice(index, 1);
 }
 
 function addDefaultParam() {
@@ -548,8 +540,6 @@ function carriesField(field: string): boolean {
       return local.bonuses.length > 0;
     case "defaultParams":
       return local.defaultParams.length > 0;
-    case "publishes":
-      return local.publishes.length > 0;
     case "hideFromPicker":
       return local.hideFromPicker;
     case "replacedBy":
@@ -1027,81 +1017,44 @@ function showsGroup(group: FieldGroup): boolean {
       </RepeatableRows>
     </template>
 
-    <template v-if="showsGroup('publishes')">
-      <FormSection data-testid="group-publishes"
-        >Published build parameters</FormSection
-      >
-      <FormSectionDescription>
-        Applied while this item is equipped.
-      </FormSectionDescription>
-      <RepeatableRows
-        :rows="draft.publishes"
-        row-class="publishes-row mb-1"
-        add-label="Add published value"
-        remove-label="Remove published value"
-        @add="addPublishes"
-        @remove="removePublishes"
-      >
-        <template #lead="{ row, index }">
-          <BaseInput
-            v-model="row.path"
-            class="w-full md:w-52"
-            type="text"
-            placeholder="Context path, e.g. class"
-            aria-label="Context path"
-            :data-testid="`publishes-path-${index}`"
-          />
-        </template>
-        <template #row="{ row, index }">
-          <BaseInput
-            v-model="row.value"
-            class="w-full md:w-52"
-            aria-label="Value"
-            type="text"
-            placeholder="Value"
-            :data-testid="`publishes-value-${index}`"
-          />
-        </template>
-      </RepeatableRows>
-    </template>
-
     <template v-if="showsGroup('retirement')">
       <FormSection data-testid="group-retirement">Retirement</FormSection>
       <FormSectionDescription>
         A retired item leaves the pickers; builds still holding it keep working
         and are offered its replacement.
       </FormSectionDescription>
-      <div
-        class="mb-1.5 flex items-center gap-x-4 gap-y-1.5 max-md:flex-col max-md:items-stretch md:flex-wrap"
-      >
+      <div class="mb-1.5 flex max-w-md flex-col gap-1.5">
         <BaseCheckbox
           v-model="draft.hideFromPicker"
           data-testid="item-hide-from-picker"
         >
           Retire item
         </BaseCheckbox>
-        <div class="flex flex-1 items-center gap-1.5 md:min-w-80">
-          <span class="whitespace-nowrap text-muted">Replaced by</span>
+        <FormField label="Replaced by">
           <ComboBox
-            class="min-w-0 flex-1"
+            class="w-full"
             data-testid="item-replaced-by"
             :options="replacementOptions"
             :model-value="draft.replacedBy"
             @update:model-value="(v) => (draft.replacedBy = v)"
           />
-        </div>
-        <BaseCheckbox
-          v-model="draft.replacedByAuto"
-          :disabled="!draft.replacedBy"
-          data-testid="item-replaced-by-auto"
+        </FormField>
+        <FormField
+          v-if="draft.replacedBy"
+          :hint="
+            draft.replacedByAuto
+              ? 'Builds move onto the replacement without being asked.'
+              : undefined
+          "
         >
-          Apply automatically
-        </BaseCheckbox>
+          <BaseCheckbox
+            v-model="draft.replacedByAuto"
+            data-testid="item-replaced-by-auto"
+          >
+            Apply automatically
+          </BaseCheckbox>
+        </FormField>
       </div>
-      <FormSectionDescription v-if="draft.replacedBy && draft.replacedByAuto">
-        Builds move onto the replacement without being asked, so keep this for a
-        rename or another swap that changes no stats.
-      </FormSectionDescription>
 
       <!-- What a build accepting the update starts on, nested under the replacement. -->
       <div

@@ -37,8 +37,7 @@
       "fields": ["inlineRepetition"]
     },
     "class": {
-      "label": "Class",
-      "fields": ["publishes"]
+      "label": "Class"
     },
     "class_feat": {
       "label": "Class feat",

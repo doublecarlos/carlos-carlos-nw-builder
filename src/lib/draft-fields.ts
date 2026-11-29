@@ -13,7 +13,7 @@
 // object.
 
 /** `Record<K, V>` -> a row array, the read side of every slot/item-keyed field
- *  (`Item.publishes`, `Item.defaultParams`, `SectionPreset.params`, ...). */
+ *  (`Item.defaultParams`, `SectionPreset.params`, ...). */
 export function entriesToRows<V, R>(
   record: Record<string, V> | undefined,
   toRow: (key: string, value: V) => R,

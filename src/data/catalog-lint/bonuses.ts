@@ -5,7 +5,7 @@ import type { Schema, AuthoredSlot } from "../../types";
 import { sharedInputsOf, withInputDefs } from "../../engine/shared-inputs";
 import { checkInputDefs } from "./inputs";
 import { checkConditions, inputNames, occurrenceTargets } from "./conditions";
-import { paramSlotMaps } from "./params";
+import { paramReaders, paramSlotMaps } from "./params";
 import { reporter, statChecks } from "./stats";
 import {
   type FormulaSite,
@@ -217,6 +217,7 @@ export function validateBonuses(
   const report = reporter(findings);
   const { checkStats, checkDynamicStats } = statChecks(schema, report);
   const { paramSlots, paramSlotsById } = paramSlotMaps(slots);
+  const readers = paramReaders(slots, items);
   const sharedInputs = sharedInputsOf(slots);
   const bonusIds = new Set(bonuses.map((bonus) => bonus.id));
   const formulaVocabulary = (): FormulaVocabulary => ({
@@ -245,14 +246,14 @@ export function validateBonuses(
     bonus.grants?.forEach((grant, index) => {
       const label = `grant ${index + 1}`;
       checkGrantShape(grant, label, owner, bonusReport);
-      checkConditions(grant.when, label, bonusReport, paramSlots, inputs);
+      checkConditions(grant.when, label, bonusReport, readers, inputs);
       inputNames(grant.when, readInputs);
       for (const variant of grant.variants ?? []) {
         checkConditions(
           variant.when,
           `${label} variant`,
           bonusReport,
-          paramSlots,
+          readers,
           inputs,
         );
         inputNames(variant.when, readInputs);

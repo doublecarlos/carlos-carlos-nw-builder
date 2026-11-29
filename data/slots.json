@@ -9,6 +9,7 @@
           "id": "options.class",
           "type": "item_picker",
           "filter": "class",
+          "path": "class",
           "hidePreview": true
         },
         {

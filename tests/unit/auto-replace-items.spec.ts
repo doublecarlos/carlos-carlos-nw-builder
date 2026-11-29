@@ -45,7 +45,7 @@ const slotsData: SlotsData = {
 const stub = (id: string, to: string, extra: Partial<Item> = {}): Item => ({
   id,
   name: id,
-  filter: "test_ring",
+  filter: "no_category",
   hideFromPicker: true,
   replacedBy: { item: to, autoReplace: true },
   ...extra,
@@ -171,6 +171,14 @@ describe("validating an autoReplace stub", () => {
 
   it("passes a hidden stub carrying only its identity", () => {
     expect(lint([ring, stub("old", "ring")])).toEqual([]);
+  });
+
+  // A stub in a slot's category would be listed beside its replacement whenever hidden items
+  // are shown.
+  it("warns about a stub left in a slot's category", () => {
+    expect(lint([ring, stub("old", "ring", { filter: "test_ring" })])).toEqual([
+      expect.stringMatching(/^old: .*belongs in "no_category"/),
+    ]);
   });
 
   it("reports a stub still offered as a pick", () => {

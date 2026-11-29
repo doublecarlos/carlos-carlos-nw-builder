@@ -31,7 +31,7 @@ export interface GameImportDataFile {
   bags: GameBagEntry[];
   /** Render order for the coverage report's "Not in the demo" group. */
   notInDemoReasons: NotInDemoReasonEntry[];
-  /** `Ppbuilds/Hclass` -> `options.class` value. Per-character, so every loadout shares it. */
+  /** `Ppbuilds/Hclass` -> the `options.class` item id. Per-character, so every loadout shares it. */
   hclassToClass: Record<string, string>;
   /** `Species` with its gender suffix stripped -> the `raceLeveling.race` item id. Only tokens
    *  confirmed against a real recording belong here; a guessed one equips the wrong race. */
@@ -502,42 +502,6 @@ export function validateItemValueMap(
         level: "error",
         context,
         message: `"${key}" maps to "${value}", not one of "${slotId}"'s own item ids`,
-      });
-    }
-  }
-  return findings;
-}
-
-/** Every value the map targets is one some item publishes at `path` (`Item.publishes`), which
- *  is where this vocabulary lives: a typo would otherwise resolve to nothing at all. */
-export function validateValueMap(
-  map: Record<string, string>,
-  path: string,
-  items: Item[],
-  context: string,
-): GameImportLintFinding[] {
-  const knownValues = new Set(
-    items
-      .map((item) => item.publishes?.[path])
-      .filter((value): value is string => typeof value === "string" && !!value),
-  );
-  if (!knownValues.size) {
-    return [
-      {
-        level: "error",
-        context,
-        message: `no item publishes "${path}" - nothing in this map could ever resolve`,
-      },
-    ];
-  }
-
-  const findings: GameImportLintFinding[] = [];
-  for (const [key, value] of Object.entries(map)) {
-    if (!knownValues.has(value)) {
-      findings.push({
-        level: "error",
-        context,
-        message: `"${key}" maps to "${value}", which no item publishes at "${path}"`,
       });
     }
   }

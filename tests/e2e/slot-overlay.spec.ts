@@ -145,6 +145,46 @@ test("an item picker created in a layer offers its filter's items", async ({
   await expect(row).toContainText("Spare Ring");
 });
 
+// A picker's path is how a pick feeds a context value; an edit that dropped it would quietly
+// unset that value for every build.
+test("an item picker keeps the path it feeds, which a list does not offer", async ({
+  page,
+}) => {
+  await openBuilder(page);
+  await openSlotsFor(page);
+
+  await newInOutline(page, "new-slot");
+  await page.getByTestId("slot-label-input").fill("Spare Ring");
+  await chooseCombo(page.getByTestId("slot-kind-input"), "item picker");
+  await chooseOptionsSection(page);
+  await page.getByTestId("slot-filter-input").fill("gear_ring");
+  const path = page.getByTestId("slot-picker-path-input");
+  await path.fill("spareRing");
+  await chooseCombo(page.getByTestId("slot-kind-input"), "item picker list");
+  await expect(path).toBeHidden();
+  await chooseCombo(page.getByTestId("slot-kind-input"), "item picker");
+  await page.getByTestId("save-slot").click();
+
+  await openOutlineRow(page, "Spare Ring");
+  await expect(path).toHaveValue("spareRing");
+});
+
+test("an item picker's path cannot repeat a parameter's", async ({ page }) => {
+  await openBuilder(page);
+  await openSlotsFor(page);
+
+  await newInOutline(page, "new-slot");
+  await page.getByTestId("slot-label-input").fill("Spare Ring");
+  await chooseCombo(page.getByTestId("slot-kind-input"), "item picker");
+  await chooseOptionsSection(page);
+  await page.getByTestId("slot-filter-input").fill("gear_ring");
+  // `options.duration` already stores this path.
+  await page.getByTestId("slot-picker-path-input").fill("duration");
+  await expect(page.getByTestId("slot-path-clash")).toContainText(
+    "options.duration",
+  );
+});
+
 // A slot left unlabeled reads its category's label, so it need not repeat it.
 test("an unlabeled item picker reads its category's label", async ({
   page,

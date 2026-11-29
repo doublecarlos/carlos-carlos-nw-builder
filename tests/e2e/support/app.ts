@@ -222,12 +222,12 @@ export async function nextFrame(page: Page) {
  * items -- the visible label is the class *item's* name, so it is read from the
  * shipped table rather than hardcoded. `classId` is the bare class ("warlock"). */
 export async function chooseClass(page: Page, classId: string) {
-  await chooseItem(page, "options.class", shippedItemName(`class-${classId}`));
+  await chooseItem(page, "options.class", shippedItemName(classId));
 }
 
 /** The class item's own display name, for asserting what a picked class row shows. */
 export function className(classId: string): string {
-  return shippedItemName(`class-${classId}`);
+  return shippedItemName(classId);
 }
 
 /** Picks an option from a ComboBox.vue instance (the compare picker, a section's "copy from"

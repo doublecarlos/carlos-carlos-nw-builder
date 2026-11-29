@@ -1,5 +1,5 @@
 // A `toggleable` slot's checkbox. The claim the feature rests on: a switched-off row resolves
-// exactly as an empty slot would (stats, tags, equipped counts, published values and bonus
+// exactly as an empty slot would (stats, tags, equipped counts, picked paths and bonus
 // occurrences all gone), while everything describing what the build holds (the pick itself,
 // duplicate detection) is untouched.
 import { describe, it, expect } from "vitest";
@@ -35,8 +35,8 @@ const schema: Schema = {
 const FLAT_BONUS = "flat-bonus";
 const SCALED_BONUS = "scaled-bonus";
 
-/** Carries a flat bonus, one scaled by an input, and a published value, so one switched-off
- *  row can prove every channel an item reaches the calculation through is closed. */
+/** Carries a flat bonus and one scaled by an input, and its slot feeds a path, so one
+ *  switched-off row can prove every channel an item reaches the calculation through is closed. */
 const elixir: Item = {
   id: "elixir",
   name: "Test Elixir",
@@ -44,7 +44,6 @@ const elixir: Item = {
   tags: ["consumable"],
   power: 10,
   maxCopies: 1,
-  publishes: { "options.mode": "brewed" },
   bonuses: [FLAT_BONUS, SCALED_BONUS],
 };
 
@@ -65,6 +64,7 @@ const slots: Slot[] = [
     section: "buffs",
     type: "item_picker",
     filter: "consumables",
+    path: "options.mode",
     toggleable: true,
   },
   {
@@ -116,7 +116,7 @@ describe("reading the switch", () => {
 });
 
 describe("what the engine collects", () => {
-  it("equips nothing, tags nothing and publishes nothing while switched off", () => {
+  it("equips nothing, tags nothing and sets no path while switched off", () => {
     const { ctx } = bonus.collect(testDb, switchedOff());
     expect(ctx.equipped.has(elixir.id)).toBe(false);
     expect(ctx.tags.has("consumable")).toBe(false);
@@ -147,7 +147,7 @@ describe("what the engine collects", () => {
     const { ctx } = bonus.collect(testDb, testBuild());
     expect(ctx.equipped.get(elixir.id)).toBe(1);
     expect(ctx.tags.get("consumable")).toBe(1);
-    expect(ctx.params.get("options.mode")).toBe("brewed");
+    expect(ctx.params.get("options.mode")).toBe(elixir.id);
     expect(ctx.bonusOccurrences.get(FLAT_BONUS)).toBe(1);
     expect(ctx.bonusOccurrences.get(SCALED_BONUS)).toBe(1);
   });

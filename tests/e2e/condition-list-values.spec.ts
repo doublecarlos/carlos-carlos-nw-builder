@@ -139,3 +139,25 @@ test("an `all` of single toggles stays a group of single-value rows", async ({
   // The `all` group's own row, plus one row per toggle inside it.
   await expect(page.getByTestId("condition-row")).toHaveCount(3);
 });
+
+// A picker naming a path is read by a param leaf like a list parameter, its items as values.
+test("a param condition reads the class picker's path, with class items as values", async ({
+  page,
+}) => {
+  const { grant, row } = await openNewConditionLeaf(page);
+  await setLeafType(row, "param");
+  const key = row.getByTestId("condition-param-key");
+  await key.getByTestId("picker-input").fill("class");
+  await pickerMenu(key)
+    .getByTestId("picker-option")
+    .filter({ hasText: /^Class/ })
+    .first()
+    .click();
+  await addValue(row, "warlock", "Warlock");
+
+  await grant.getByLabel("Edit as JSON").click();
+  const json = await grant.locator("textarea").inputValue();
+  expect(JSON.parse(json).when).toEqual({
+    param: { key: "class", equals: "warlock" },
+  });
+});

@@ -2,7 +2,14 @@
 // golden fixture. tests/fixture.spec.ts drives this from Vitest.
 
 import * as engine from "../../src/engine/engine";
-import type { Db } from "../../src/types";
+import { migrateAutoReplacements } from "../../src/storage/migrations/catalog/item-ids";
+import type { Build, Db } from "../../src/types";
+
+/** Resolves a fixture's stored build the way the app does once it meets the catalog: renamed
+ *  ids are moved onto their replacements first, so a fixture keeps holding the ids it was
+ *  recorded with. */
+export const resolveFixtureBuild = (db: Db, build: Build) =>
+  engine.resolveBuild(db, migrateAutoReplacements(db, build));
 
 // Stats the sheet carried but the new schema deliberately drops (plan Part 3).
 export const IGNORED_STATS = new Set([
@@ -66,7 +73,7 @@ export function compareFixture(
     expected: string | number | string[];
     actual: string | number;
   }[] = [];
-  const result = engine.resolveBuild(db, fixture.build);
+  const result = resolveFixtureBuild(db, fixture.build);
 
   for (const stage of STAGES) {
     const want = fixture.expected.stages[SHEET_STAGE[stage] ?? stage];

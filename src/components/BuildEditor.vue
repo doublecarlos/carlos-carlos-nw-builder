@@ -834,7 +834,7 @@ const EMPTY_ROW_DATA: SlotRowData = {
 
 const rowDataBySlot = computed<Map<string, SlotRowData>>((previous) => {
   const map = new Map<string, SlotRowData>();
-  // One context for the whole pass: the copy tally and published class are the same for every
+  // One context for the whole pass: the copy tally and picked class are the same for every
   // row.
   const candidateContext = slotCandidateContext(db.value, build.value);
   for (const { slots } of allSlotsBySection.value) {

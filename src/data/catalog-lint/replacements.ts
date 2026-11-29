@@ -9,6 +9,7 @@ import {
   replacementBonusValuesOf,
 } from "../../lib/item-replacement";
 import { bonusValuesProblems } from "./inputs";
+import { NO_CATEGORY } from "../catalog";
 
 /**
  * Every `Item.replacedBy` chain has to end somewhere real. A broken one never crashes -- it
@@ -158,6 +159,15 @@ function autoReplaceProblems(item: Item): LintFinding[] {
         "an autoReplace stub needs hideFromPicker, or it is offered as a pick",
       ),
     );
+  // In a slot's category the stub is still a candidate there, listed beside its replacement
+  // whenever hidden items are shown.
+  if (item.filter !== NO_CATEGORY)
+    findings.push({
+      ...finding(
+        `an autoReplace stub belongs in "${NO_CATEGORY}"; in "${item.filter}" it stays a hidden candidate of that category's slots`,
+      ),
+      level: "warn",
+    });
   const extra = Object.keys(item).filter((key) => !AUTO_STUB_FIELDS.has(key));
   if (extra.length)
     findings.push(

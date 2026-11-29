@@ -1,4 +1,4 @@
-// Per-item lint inside `validate`: ids, categories, fields, publishes, defaults and game ids.
+// Per-item lint inside `validate`: ids, categories, fields, defaults and game ids.
 import { describe, it, expect } from "vitest";
 import * as catalog from "../../../src/data/catalog";
 import * as catalogLint from "../../../src/data/catalog-lint";

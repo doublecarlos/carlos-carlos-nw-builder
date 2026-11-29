@@ -17,7 +17,6 @@ import {
   validateGameBags,
   validateItemValueMap,
   validateNotInDemoReasons,
-  validateValueMap,
 } from "../../src/lib/demo-slots";
 import type { DemoItem } from "../../src/lib/demo-snapshot";
 import type { Item, Slot } from "../../src/types";
@@ -108,12 +107,12 @@ describe("demo-slots: shipped data", () => {
     ).toEqual([]);
   });
 
-  it("hclassToClass passes its own lint against the classes items publish", () => {
+  it("hclassToClass passes its own lint against options.class's own item ids", () => {
     expect(
-      validateValueMap(
+      validateItemValueMap(
         GAME_IMPORT_DATA.hclassToClass,
-        "class",
-        db.items,
+        "options.class",
+        db,
         "hclassToClass",
       ),
     ).toEqual([]);
@@ -137,42 +136,6 @@ describe("demo-slots: shipped data", () => {
         db,
         "speciesToRace",
       ),
-    ).toEqual([]);
-  });
-});
-
-describe("validateValueMap", () => {
-  it("errors when nothing publishes the target path at all", () => {
-    const findings = validateValueMap(
-      { X: "y" },
-      "not.a.real.path",
-      db.items,
-      "test",
-    );
-    expect(
-      findings.some(
-        (f) => f.level === "error" && /no item publishes/.test(f.message),
-      ),
-    ).toBe(true);
-  });
-
-  it("errors when a mapped value is one no item publishes", () => {
-    const findings = validateValueMap(
-      { Player_Made_Up: "not-a-real-class" },
-      "class",
-      db.items,
-      "test",
-    );
-    expect(
-      findings.some(
-        (f) => f.level === "error" && /which no item publishes/.test(f.message),
-      ),
-    ).toBe(true);
-  });
-
-  it("passes for a map whose values are all published", () => {
-    expect(
-      validateValueMap({ Player_Bard: "bard" }, "class", db.items, "test"),
     ).toEqual([]);
   });
 });

@@ -30,7 +30,9 @@ describe("catalogLint.validate: param condition lint", () => {
   it("an unresolvable key is an error -- the condition can never be active", () => {
     const errors = errorsFor({ param: { key: "does-not-exist", is: true } });
     expect(
-      errors.some((f) => /not a build_parameter's path/.test(f.message)),
+      errors.some((f) =>
+        /not a build_parameter's or item_picker's path/.test(f.message),
+      ),
     ).toBe(true);
   });
 

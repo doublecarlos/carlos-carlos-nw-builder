@@ -1632,6 +1632,18 @@
     "bonuses": ["paragon-exclusive"]
   },
   {
+    "id": "barbarian",
+    "name": "Barbarian",
+    "filter": "class",
+    "str": 18,
+    "con": 14,
+    "dex": 14,
+    "int": 8,
+    "wis": 10,
+    "cha": 10,
+    "bonuses": ["baseline-character", "baseline-enemy-stats"]
+  },
+  {
     "id": "barbarian-shaman-s-wisdom",
     "name": "Barbarian Shaman's Wisdom",
     "filter": "companion_power",
@@ -1643,6 +1655,24 @@
     "gameIds": ["Pet_Barbarianshaman_Player_Bonus"],
     "longDescription": "Barbarian Shaman companion power.",
     "tags": ["companion_power:offense", "companion_power:utility"]
+  },
+  {
+    "id": "bard",
+    "name": "Bard",
+    "filter": "class",
+    "str": 13,
+    "con": 13,
+    "dex": 12,
+    "int": 8,
+    "wis": 10,
+    "cha": 18,
+    "bonuses": [
+      "baseline-character",
+      "baseline-enemy-stats",
+      "bard-s-critical-tuning",
+      "bard-s-harmonize",
+      "bard-s-truly-inspired-skill"
+    ]
   },
   {
     "id": "bard-s-finesse-encore-the-virtuoso",
@@ -3017,41 +3047,95 @@
   {
     "id": "class-barbarian",
     "name": "Barbarian",
-    "filter": "class",
-    "str": 18,
-    "con": 14,
-    "dex": 14,
-    "int": 8,
-    "wis": 10,
-    "cha": 10,
-    "bonuses": ["baseline-character", "baseline-enemy-stats"],
-    "publishes": {
-      "class": "barbarian"
+    "filter": "no_category",
+    "hideFromPicker": true,
+    "replacedBy": {
+      "item": "barbarian",
+      "autoReplace": true
     }
   },
   {
     "id": "class-bard",
     "name": "Bard",
-    "filter": "class",
-    "str": 13,
-    "con": 13,
-    "dex": 12,
-    "int": 8,
-    "wis": 10,
-    "cha": 18,
-    "bonuses": [
-      "baseline-character",
-      "baseline-enemy-stats",
-      "bard-s-critical-tuning",
-      "bard-s-harmonize",
-      "bard-s-truly-inspired-skill"
-    ],
-    "publishes": {
-      "class": "bard"
+    "filter": "no_category",
+    "hideFromPicker": true,
+    "replacedBy": {
+      "item": "bard",
+      "autoReplace": true
     }
   },
   {
     "id": "class-cleric",
+    "name": "Cleric",
+    "filter": "no_category",
+    "hideFromPicker": true,
+    "replacedBy": {
+      "item": "cleric",
+      "autoReplace": true
+    }
+  },
+  {
+    "id": "class-fighter",
+    "name": "Fighter",
+    "filter": "no_category",
+    "hideFromPicker": true,
+    "replacedBy": {
+      "item": "fighter",
+      "autoReplace": true
+    }
+  },
+  {
+    "id": "class-paladin",
+    "name": "Paladin Placeholer",
+    "filter": "no_category",
+    "hideFromPicker": true,
+    "replacedBy": {
+      "item": "paladin",
+      "autoReplace": true
+    }
+  },
+  {
+    "id": "class-ranger",
+    "name": "Ranger Placeholer",
+    "filter": "no_category",
+    "hideFromPicker": true,
+    "replacedBy": {
+      "item": "ranger",
+      "autoReplace": true
+    }
+  },
+  {
+    "id": "class-rogue",
+    "name": "Rogue Placeholer",
+    "filter": "no_category",
+    "hideFromPicker": true,
+    "replacedBy": {
+      "item": "rogue",
+      "autoReplace": true
+    }
+  },
+  {
+    "id": "class-warlock",
+    "name": "Warlock",
+    "filter": "no_category",
+    "hideFromPicker": true,
+    "replacedBy": {
+      "item": "warlock",
+      "autoReplace": true
+    }
+  },
+  {
+    "id": "class-wizard",
+    "name": "Wizard",
+    "filter": "no_category",
+    "hideFromPicker": true,
+    "replacedBy": {
+      "item": "wizard",
+      "autoReplace": true
+    }
+  },
+  {
+    "id": "cleric",
     "name": "Cleric",
     "filter": "class",
     "str": 10,
@@ -3074,99 +3158,7 @@
         "default": 0.1
       }
     ],
-    "bonuses": ["baseline-character", "baseline-enemy-stats"],
-    "publishes": {
-      "class": "cleric"
-    }
-  },
-  {
-    "id": "class-fighter",
-    "name": "Fighter",
-    "filter": "class",
-    "str": 16,
-    "con": 16,
-    "dex": 14,
-    "int": 8,
-    "wis": 10,
-    "cha": 10,
-    "bonuses": [
-      "baseline-character",
-      "baseline-enemy-stats",
-      "fighter-s-unshakable-shieldarm",
-      "fighter-s-marathon-runner",
-      "fighter-s-tactician-s-edge"
-    ],
-    "publishes": {
-      "class": "fighter"
-    }
-  },
-  {
-    "id": "class-paladin",
-    "name": "Paladin Placeholer",
-    "filter": "class",
-    "bonuses": ["baseline-character", "baseline-enemy-stats"],
-    "publishes": {
-      "class": "paladin"
-    }
-  },
-  {
-    "id": "class-ranger",
-    "name": "Ranger Placeholer",
-    "filter": "class",
-    "bonuses": ["baseline-character", "baseline-enemy-stats"],
-    "publishes": {
-      "class": "ranger"
-    }
-  },
-  {
-    "id": "class-rogue",
-    "name": "Rogue Placeholer",
-    "filter": "class",
-    "bonuses": ["baseline-character", "baseline-enemy-stats"],
-    "publishes": {
-      "class": "rogue"
-    }
-  },
-  {
-    "id": "class-warlock",
-    "name": "Warlock",
-    "filter": "class",
-    "str": 8,
-    "con": 14,
-    "dex": 12,
-    "int": 16,
-    "wis": 8,
-    "cha": 16,
-    "bonuses": [
-      "baseline-character",
-      "baseline-enemy-stats",
-      "warlock-s-demonic-vision",
-      "warlock-s-devastating-critical"
-    ],
-    "publishes": {
-      "class": "warlock"
-    }
-  },
-  {
-    "id": "class-wizard",
-    "name": "Wizard",
-    "filter": "class",
-    "str": 8,
-    "con": 10,
-    "dex": 12,
-    "int": 18,
-    "wis": 14,
-    "cha": 12,
-    "bonuses": [
-      "baseline-character",
-      "baseline-enemy-stats",
-      "wizard-s-improved-technique",
-      "wizard-s-controlled-momentum",
-      "wizard-s-brisk-transport"
-    ],
-    "publishes": {
-      "class": "wizard"
-    }
+    "bonuses": ["baseline-character", "baseline-enemy-stats"]
   },
   {
     "id": "coldlight-walker-s-gaze-coldlight-walker-strike-severity-utility",
@@ -3993,6 +3985,24 @@
     "gameIds": ["Pet_Feypanther_Player_Bonus"],
     "longDescription": "Fey Panther companion power.",
     "tags": ["companion_power:defense"]
+  },
+  {
+    "id": "fighter",
+    "name": "Fighter",
+    "filter": "class",
+    "str": 16,
+    "con": 16,
+    "dex": 14,
+    "int": 8,
+    "wis": 10,
+    "cha": 10,
+    "bonuses": [
+      "baseline-character",
+      "baseline-enemy-stats",
+      "fighter-s-unshakable-shieldarm",
+      "fighter-s-marathon-runner",
+      "fighter-s-tactician-s-edge"
+    ]
   },
   {
     "id": "fighter-s-enforced-threat",
@@ -9281,6 +9291,12 @@
     "gameIds": ["Mount_Passive_Combatadv_Awareness_Aura"]
   },
   {
+    "id": "paladin",
+    "name": "Paladin Placeholer",
+    "filter": "class",
+    "bonuses": ["baseline-character", "baseline-enemy-stats"]
+  },
+  {
     "id": "paladin-aura",
     "name": "Paladin Aura",
     "filter": "group_buff",
@@ -10158,6 +10174,12 @@
     "gameIds": ["Enchantment_Overload_Damage_Bonus"]
   },
   {
+    "id": "ranger",
+    "name": "Ranger Placeholer",
+    "filter": "class",
+    "bonuses": ["baseline-character", "baseline-enemy-stats"]
+  },
+  {
     "id": "rapid-accuracy-accuracy-celestial",
     "name": "Rapid Accuracy",
     "filter": "mount_equip",
@@ -10337,6 +10359,12 @@
     "allowedClass": ["warlock"],
     "tags": ["exclusive:hellbringer"],
     "bonuses": ["risky-investment", "paragon-exclusive"]
+  },
+  {
+    "id": "rogue",
+    "name": "Rogue Placeholer",
+    "filter": "class",
+    "bonuses": ["baseline-character", "baseline-enemy-stats"]
   },
   {
     "id": "roiling-hatred",
@@ -12162,6 +12190,23 @@
     "bonuses": ["paragon-exclusive"]
   },
   {
+    "id": "warlock",
+    "name": "Warlock",
+    "filter": "class",
+    "str": 8,
+    "con": 14,
+    "dex": 12,
+    "int": 16,
+    "wis": 8,
+    "cha": 16,
+    "bonuses": [
+      "baseline-character",
+      "baseline-enemy-stats",
+      "warlock-s-demonic-vision",
+      "warlock-s-devastating-critical"
+    ]
+  },
+  {
     "id": "warlock-s-all-consuming-curse",
     "name": "All Consuming Curse",
     "filter": "class_feat",
@@ -12273,6 +12318,24 @@
     "filter": "consumable_elixir",
     "quality": "uncommon",
     "bonuses": ["wild-storm-severity"]
+  },
+  {
+    "id": "wizard",
+    "name": "Wizard",
+    "filter": "class",
+    "str": 8,
+    "con": 10,
+    "dex": 12,
+    "int": 18,
+    "wis": 14,
+    "cha": 12,
+    "bonuses": [
+      "baseline-character",
+      "baseline-enemy-stats",
+      "wizard-s-improved-technique",
+      "wizard-s-controlled-momentum",
+      "wizard-s-brisk-transport"
+    ]
   },
   {
     "id": "wolf-s-instincts-wolf-severity-offense-utility",

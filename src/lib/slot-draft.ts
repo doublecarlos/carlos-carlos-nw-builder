@@ -92,6 +92,7 @@ export type SlotFieldGroup =
   | "filter"
   | "itemDefault"
   | "pickerFlags"
+  | "pickerPath"
   | "toggleable"
   | "defaultRows"
   | "stable"
@@ -105,6 +106,7 @@ export const TYPE_FIELDS: Record<Slot["type"], SlotFieldGroup[]> = {
     "selector",
     "itemDefault",
     "parent",
+    "pickerPath",
     "pickerFlags",
     "stable",
     "availability",
@@ -194,6 +196,9 @@ export interface SlotDraft {
   tags: string;
   // --- item_picker -------------------------------------------------------------------------
   /** The item id a new build starts on, kept apart from the param `default`. */
+  /** `ItemPickerSlot.path`. Its own field rather than `path`, so switching a parameter draft
+   *  to a picker never turns the parameter's path into one the pick feeds. */
+  pickerPath: string;
   itemDefault: string;
   disallowEmpty: boolean;
   hidePreview: boolean;
@@ -238,7 +243,8 @@ export function buildDraft(slot: AuthoredSlot | null | undefined): SlotDraft {
     rowLabel: source.rowLabel ?? "",
     section: source.section ?? "",
     paramType: source.paramType ?? "number",
-    path: source.path ?? "",
+    path: slot?.type === "item_picker" ? "" : (source.path ?? ""),
+    pickerPath: slot?.type === "item_picker" ? (slot.path ?? "") : "",
     default:
       slot?.type === "build_parameter" && slot.default != null
         ? String(slot.default)
@@ -456,6 +462,7 @@ const BUILDERS: {
     putIfSet(slot, "default", local.itemDefault.trim());
     putIfSet(slot, "availableWhen", availableWhenOf(local));
     putIfSet(slot, "parent", local.parent);
+    putIfSet(slot, "path", local.pickerPath.trim());
     if (local.disallowEmpty) slot.disallowEmpty = true;
     if (local.hidePreview) slot.hidePreview = true;
     if (local.sharedInput) slot.sharedInput = true;
@@ -634,20 +641,26 @@ export function parentOptions(
     }));
 }
 
-/** The other slot already sitting on this `path`, if any. Two slots sharing a path silently
- * fight over one value in `context`, so this blocks the save outright rather than leaving it
- * to the lint drawer to report after the damage is saved. */
+/** The context path this draft stores or feeds, blank for a type that has none. */
+export function draftPath(local: SlotDraft): string {
+  if (local.type === "build_parameter") return local.path.trim();
+  if (local.type === "item_picker") return local.pickerPath.trim();
+  return "";
+}
+
+/** The other slot already sitting on this `path`, if any: a parameter storing it or a picker
+ * feeding it. Two slots on one path silently fight over its value, so this blocks the save
+ * outright rather than leaving it to the lint drawer to report after the damage is saved. */
 export function findPathConflict(
   local: SlotDraft,
   db: Db,
   ownId: string,
 ): string | null {
-  if (local.type !== "build_parameter") return null;
-  const path = local.path.trim();
+  const path = draftPath(local);
   if (!path) return null;
   const clash = db.slots.find(
     (slot) =>
-      slot.type === "build_parameter" &&
+      (slot.type === "build_parameter" || slot.type === "item_picker") &&
       slot.path === path &&
       slot.id !== ownId,
   );
@@ -674,12 +687,11 @@ export function slotSaveError(
       ? `The ${noun} needs a label.`
       : `The ${noun} needs a label, or an item category that has one.`;
 
-  if (local.type === "build_parameter") {
-    if (!local.path.trim()) return "The parameter needs a path.";
-    const clash = findPathConflict(local, db, ownId);
-    if (clash)
-      return `Path "${local.path.trim()}" is already used by ${clash}; the two would silently share one value.`;
-  }
+  if (local.type === "build_parameter" && !local.path.trim())
+    return "The parameter needs a path.";
+  const clash = findPathConflict(local, db, ownId);
+  if (clash)
+    return `Path "${draftPath(local)}" is already used by ${clash}; the two would silently share one value.`;
   if (local.type === "point_assignment" && !local.filter.trim())
     return "The slot needs an item category.";
   if (local.type === "text" && !local.text.trim())

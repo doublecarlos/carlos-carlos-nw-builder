@@ -9,10 +9,10 @@ import type {
   ItemPickerSlot,
   ItemPickerListSlot,
   ConditionWhen,
-  BuildParameterSlot,
   LintFinding,
 } from "../../types";
 import { checkConditions, eachLeaf } from "./conditions";
+import { paramReaders } from "./params";
 import { parentOf } from "../../lib/slot-parent";
 
 /** Leaves `availableWhen` cannot use: they read a bonus's own scope, and a slot has none. */
@@ -60,16 +60,13 @@ export function checkSlotAvailability(
       `${slot.id}: a slot with availableWhen cannot have a default; it would refill the slot while hidden`,
     );
 
-  const paramSlots = new Map<string, Authored<BuildParameterSlot>>();
-  for (const other of refs.slots)
-    if (other.type === "build_parameter") paramSlots.set(other.path, other);
   checkConditions(
     when,
     `${slot.id} availableWhen`,
     (level, message) => {
       if (level === "error") errors.push(message);
     },
-    paramSlots,
+    paramReaders(refs.slots, refs.items),
   );
 
   const itemIds = new Set(refs.items.map((item) => item.id));

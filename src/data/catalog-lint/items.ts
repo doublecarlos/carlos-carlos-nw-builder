@@ -1,5 +1,4 @@
-// Item checks: fields, categories, insignia, stats, publishes, defaults, game ids and max
-// copies.
+// Item checks: fields, categories, insignia, stats, defaults, game ids and max copies.
 
 import type {
   Bonus,
@@ -7,8 +6,9 @@ import type {
   ItemPickerSlot,
   ItemPickerListSlot,
 } from "../../types";
-import { findParamSlot } from "../../lib/build-path";
-import { resolvedOptions, isListValue } from "../../lib/param-options";
+import { isListValue } from "../../lib/param-options";
+import { pathOptions } from "../../lib/picker-path";
+import { RETIRED_ITEM_FIELDS, isRetiredItemField } from "../retired-fields";
 import { isQuality } from "../../lib/item-quality";
 import { NO_CATEGORY } from "../catalog";
 import { checkBounds } from "./inputs";
@@ -41,7 +41,6 @@ export const ITEM_FIELDS = new Set([
   "longDescription",
   "gameIds",
   "defaultParams",
-  "publishes",
   "hideFromPicker",
   "replacedBy",
   "insigniaSlots",
@@ -119,7 +118,7 @@ export function validateMaxCopies(
   return findings;
 }
 
-/** Per-item checks: id, category, insignia fields, stats, publishes, defaults and game ids. */
+/** Per-item checks: id, category, insignia fields, stats, defaults and game ids. */
 export function validateItems(
   items: Item[],
   bonuses: Bonus[],
@@ -132,7 +131,7 @@ export function validateItems(
     schema,
     report,
   );
-  const { paramSlots, paramSlotsById } = paramSlotMaps(slots);
+  const { paramSlotsById } = paramSlotMaps(slots);
   const byId = new Map(items.map((item) => [item.id, item]));
   const itemPickerFilters = new Set<string>(
     slots
@@ -167,19 +166,12 @@ export function validateItems(
     ...itemPickerFilters,
     ...pointAssignmentFilters,
   ]);
-  // The class vocabulary is whatever the catalog publishes at `class` -- there is no
-  // class param to read options off any more. Falls back to a class *param*'s options when one
-  // exists, so an overlay that still declares the old shape keeps linting sensibly.
-  // Blank values are excluded either way: "" is not a class an item may be restricted to, and
-  // accepting it would let a typo'd allowedClass pass silently.
-  const classSlot = findParamSlot(slots, "class");
+  // The class vocabulary is whatever the slot owning `class` offers. Blank values are
+  // excluded: "" is not a class an item may be restricted to.
   const classes = new Set(
-    [
-      ...items.map((item) => item.publishes?.class),
-      ...(classSlot ? (resolvedOptions(classSlot, items) ?? []) : []).map(
-        (option) => option.value,
-      ),
-    ].filter((value): value is string => typeof value === "string" && !!value),
+    (pathOptions(slots, items, "class") ?? [])
+      .map((option) => option.value)
+      .filter(Boolean),
   );
   const bonusIds = new Set(bonuses.map((bonus) => bonus.id));
   const seenIds = new Set();
@@ -341,6 +333,8 @@ export function validateItems(
     const stats: Record<string, unknown> = {};
     for (const key of Object.keys(item)) {
       if (statKeys.has(key)) stats[key] = item[key];
+      else if (isRetiredItemField(key))
+        report("warn", RETIRED_ITEM_FIELDS[key], item.id);
       else if (!ITEM_FIELDS.has(key)) {
         report(
           "error",
@@ -355,26 +349,6 @@ export function validateItems(
     for (const cls of item.allowedClass ?? []) {
       if (!classes.has(cls))
         report("error", `allowedClass "${cls}" is not a class`, item.id);
-    }
-    for (const [path, value] of Object.entries(item.publishes ?? {})) {
-      if (!path) {
-        report("error", "publishes has an empty path", item.id);
-      } else if (paramSlots.has(path)) {
-        // Two declarations of one value: the param's own control would show a value the
-        // engine then overwrote from this item, with no hint on screen that it had.
-        report(
-          "error",
-          `publishes "${path}" is already a build_parameter's path (${paramSlots.get(path)!.id}); the parameter's own value would be silently overridden`,
-          item.id,
-        );
-      }
-      if (value !== null && typeof value === "object") {
-        report(
-          "error",
-          `publishes "${path}" must be a string, number or boolean`,
-          item.id,
-        );
-      }
     }
     for (const [slotId, value] of Object.entries(item.defaultParams ?? {})) {
       const slot = paramSlotsById.get(slotId);

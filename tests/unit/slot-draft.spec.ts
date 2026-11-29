@@ -267,6 +267,23 @@ describe("buildDraft / toSlot round trip", () => {
     expect(roundTrip(slot)).toEqual(slot);
   });
 
+  // A picker's path is how a pick feeds a context value; losing it on an edit would quietly
+  // unset that value for every build.
+  it("round-trips an item_picker's path, and drops it on a list", () => {
+    const slot: Slot = {
+      id: "options.class",
+      label: "Class",
+      section: "options",
+      type: "item_picker",
+      filter: "class",
+      path: "class",
+    };
+    expect(roundTrip(slot)).toEqual(slot);
+    const draft = buildDraft(slot);
+    draft.type = "item_picker_list";
+    expect(toSlot(draft, ctx(slot))).not.toHaveProperty("path");
+  });
+
   it("round-trips a tag-selected item_picker", () => {
     const slot: Slot = {
       id: "gear.power",
@@ -467,9 +484,17 @@ describe("findPathConflict", () => {
     expect(findPathConflict(draft, testDb, "s2")).toBeNull();
   });
 
-  it("is null for a type that has no path at all", () => {
+  // Pickers and parameters share one path namespace.
+  it("finds a parameter's path from a picker draft too", () => {
     const draft = buildDraft(null);
     draft.type = "item_picker";
+    draft.pickerPath = "recovery";
+    expect(findPathConflict(draft, testDb, "s2")).toBe("s1");
+  });
+
+  it("is null for a type that has no path at all", () => {
+    const draft = buildDraft(null);
+    draft.type = "item_picker_list";
     draft.path = "recovery";
     expect(findPathConflict(draft, testDb, "s2")).toBeNull();
   });

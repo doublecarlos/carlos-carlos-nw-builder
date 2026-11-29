@@ -65,9 +65,6 @@ export interface ItemDraft {
   repetitionLabel: string;
   stats: StatRow[];
   defaultParams: { slotId: string; value: string | number | boolean }[];
-  /** Keyed by context *path*, not slot id: a published value has no slot (see
-   *  `Item.publishes`), which is the whole reason it can replace one. */
-  publishes: { path: string; value: string }[];
   /** An empty `shape` means universal, so one picker cannot contradict a separate checkbox. */
   insigniaSlots: { shape: string; preferred: string }[];
   insigniaShape: string;
@@ -126,10 +123,6 @@ export function buildDraft(item: Item | null | undefined): ItemDraft {
     repetitionPriority: source.inlineRepetition?.priority ?? null,
     repetitionLabel: source.inlineRepetition?.label ?? "",
     stats: itemStatRows(source),
-    publishes: entriesToRows(source.publishes, (path, value) => ({
-      path,
-      value: String(value),
-    })),
     defaultParams: Object.entries(source.defaultParams ?? {}).flatMap(
       ([slotId, value]) => (value === undefined ? [] : [{ slotId, value }]),
     ),
@@ -234,15 +227,6 @@ export function toItem(local: ItemDraft, ctx: ItemDraftContext): Item {
     putIfSet(item.inlineRepetition, "label", local.repetitionLabel.trim());
   }
 
-  putIfSet(
-    item,
-    "publishes",
-    rowsToEntries(
-      local.publishes,
-      (row) => row.path.trim(),
-      (row) => row.value,
-    ),
-  );
   putIfSet(
     item,
     "defaultParams",
@@ -352,10 +336,6 @@ const CHECKS: DiffCheck<Item>[] = [
       : null;
   },
   (old, nw) =>
-    JSON.stringify(old.publishes) !== JSON.stringify(nw.publishes)
-      ? "edit published values"
-      : null,
-  (old, nw) =>
     JSON.stringify(old.defaultParams) !== JSON.stringify(nw.defaultParams)
       ? "edit default build parameters"
       : null,
@@ -383,7 +363,6 @@ export const FIELD_GROUPS = {
   dynamicStats: ["dynamicStats"],
   bonuses: ["bonuses"],
   defaultParams: ["defaultParams"],
-  publishes: ["publishes"],
   retirement: ["hideFromPicker", "replacedBy"],
 } as const;
 
