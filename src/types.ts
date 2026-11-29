@@ -531,16 +531,20 @@ export interface Item {
    * Never hides what the build already holds (db.ts's `stillOffered`), or clearing a pick would
    * be a one-way door. */
   hideFromPicker?: boolean;
-  /** The item that supersedes this one: an offer, not a redirect. A build holding this id
-   * keeps reading and calculating as *this* item until the player accepts the swap, so lookups
-   * never forward (db.ts's `endOfChain`).
+  /** The item that supersedes this one. Lookups never forward (db.ts's `endOfChain`): stored
+   * ids only move through a migration.
+   *
+   * By default an offer: a build holding this id keeps reading and calculating as *this* item
+   * until the player accepts the swap. An `autoReplace` hop is applied without asking wherever
+   * a build meets its catalog, for a rename or other stat-neutral swap; the old id stays as a
+   * hidden stub carrying nothing else, since old builds keep arriving.
    *
    * A bare id is the plain case; an `ItemReplacement` adds `values` to seed the replacement's
-   * dynamic stats, which is what makes accepting change ids without changing stats. Read
+   * dynamic stats, which is what makes the swap change ids without changing stats. Read
    * through item-replacement.ts, same convention `Item.bonuses` uses.
    *
    * Independent of `hideFromPicker`; setting both is the ordinary retirement.
-   * `validateReplacements` reports cycles and dangling ids. */
+   * `validateReplacements` reports cycles, dangling ids and stubs carrying content. */
   replacedBy?: string | ItemReplacement;
   /** In-game internal item identifiers (`Hitem` in a demo record) that this catalog entry
    * stands for. The relation is many-to-many. Several game items routinely collapse onto one
@@ -604,7 +608,14 @@ export interface ItemReplacement {
   values?: StatValues;
   /** Bonus settings to seed, by bonus id, in `SectionPreset.bonusValues`'s shape. */
   bonusValues?: Record<string, BonusValues>;
+  /** Applied without the player's consent. The author asserts the swap is stat-neutral, with
+   *  the seeds above when it needs them; nothing checks it. */
+  autoReplace?: boolean;
 }
+
+/** Which `replacedBy` hops a chain walk follows: all of them for an accepted offer, or only
+ *  the leading `autoReplace` ones. */
+export type ReplacementHops = "all" | "auto";
 
 /** Bounds shared by every typed per-build value. */
 export interface BoundedValueConfig {
@@ -891,14 +902,22 @@ export interface Db {
   filterFields: FilterFieldsMap;
   /** Look up an item by the id given. Never forwards through `Item.replacedBy`. */
   get(id: string | null | undefined): Item | null;
-  /** The item `id` would migrate to, or null. Drives the offer; never resolves a build. */
-  replacementFor(id: string | null | undefined): Item | null;
+  /** The item `id` would migrate to along `hops` (default all), or null. Drives the offer and
+   *  the automatic pass; never resolves a build. */
+  replacementFor(
+    id: string | null | undefined,
+    hops?: ReplacementHops,
+  ): Item | null;
   /** Values `id` carries forward when migrated, merged along the chain, later hops winning.
    * Consumed by `migrateItemIds`, the only place a seed lands. */
-  replacementSeeds(id: string | null | undefined): StatValues;
+  replacementSeeds(
+    id: string | null | undefined,
+    hops?: ReplacementHops,
+  ): StatValues;
   /** Bonus settings `id` carries forward, merged the same way as `replacementSeeds`. */
   replacementBonusSeeds(
     id: string | null | undefined,
+    hops?: ReplacementHops,
   ): Record<string, BonusValues>;
   forFilter(filter: string): Item[];
   forSlot(slotId: string): Item[];

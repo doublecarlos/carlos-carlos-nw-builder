@@ -1090,7 +1090,18 @@ function showsGroup(group: FieldGroup): boolean {
             @update:model-value="(v) => (draft.replacedBy = v)"
           />
         </div>
+        <BaseCheckbox
+          v-model="draft.replacedByAuto"
+          :disabled="!draft.replacedBy"
+          data-testid="item-replaced-by-auto"
+        >
+          Apply automatically
+        </BaseCheckbox>
       </div>
+      <FormSectionDescription v-if="draft.replacedBy && draft.replacedByAuto">
+        Builds move onto the replacement without being asked, so keep this for a
+        rename or another swap that changes no stats.
+      </FormSectionDescription>
 
       <!-- What a build accepting the update starts on, nested under the replacement. -->
       <div
@@ -1099,8 +1110,8 @@ function showsGroup(group: FieldGroup): boolean {
         data-testid="item-carried"
       >
         <FormSectionDescription>
-          Carried into the replacement when a build accepts the update, unless
-          the build already sets it.
+          Carried into the replacement when a build moves onto it, unless the
+          build already sets it.
         </FormSectionDescription>
         <template
           v-if="carriedStatOptions.length || draft.replacedByValues.length"

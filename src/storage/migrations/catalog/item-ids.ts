@@ -1,6 +1,6 @@
-// Rewrites stored item ids onto the items that superseded them (`Item.replacedBy`), when the
-// player accepts the offer. Idempotent: no id it produces is superseded.
-import { retiredChoices } from "../../../data/db";
+// Rewrites stored item ids onto the items that superseded them (`Item.replacedBy`): every hop
+// when the player accepts the offer, and only the `autoReplace` hops wherever a build meets its
+// catalog. Idempotent: no id it produces is superseded along the same hops.
 import { getPath, setPath } from "../../../lib/build-path";
 import { writeTypedValues, type TypedValues } from "../../../lib/build-inputs";
 import { parseRowSlotId } from "../../../lib/item-picker-list";
@@ -10,22 +10,28 @@ import type {
   BonusValues,
   Build,
   BuildContext,
+  BuildSnapshot,
   Db,
+  ReplacementHops,
   SlotValues,
 } from "../../../types";
 
-/** Every stored id in `build` that `db` now resolves to a different item, old id to new. */
-export function replacements(db: Db, build: Build): Map<string, string> {
+/** Every stored id in `build` that `db` now resolves to a different item along `hops`, old id
+ *  to new. */
+export function replacements(
+  db: Db,
+  build: BuildSnapshot,
+  hops: ReplacementHops = "all",
+): Map<string, string> {
   const map = new Map<string, string>();
   const note = (id: string | undefined) => {
     if (!id || map.has(id)) return;
-    const to = db.replacementFor(id);
+    const to = db.replacementFor(id, hops);
     if (to) map.set(id, to.id);
   };
 
-  for (const { from, to } of retiredChoices(db, build)) map.set(from, to.id);
-  // Reached through `choices` too whenever the same item is also picked somewhere, but a
-  // point-assignment row can name a retired item on its own.
+  for (const id of Object.values(build.choices ?? {})) note(id);
+  // A point-assignment row can name a retired item no pick holds.
   for (const counts of Object.values(build.assignments ?? {}))
     for (const id of Object.keys(counts)) note(id);
   for (const path of optionsFromPaths(db)) {
@@ -64,15 +70,19 @@ function moveCounts(
  * untouched; the only thing written into it is a seed (`seedValues`), which is what keeps the
  * swap stat-neutral.
  */
-export function migrateItemIds(db: Db, build: Build): Build {
-  const map = replacements(db, build);
+export function migrateItemIds<B extends BuildSnapshot>(
+  db: Db,
+  build: B,
+  hops: ReplacementHops = "all",
+): B {
+  const map = replacements(db, build, hops);
   if (!map.size) return build;
 
   const choices: Record<string, string> = {};
   for (const [slotId, itemId] of Object.entries(build.choices ?? {}))
     choices[slotId] = map.get(itemId) ?? itemId;
 
-  const seeded = seedValues(db, build);
+  const seeded = seedValues(db, build, hops);
 
   const assignments: Record<string, Record<string, number>> = {};
   for (const [slotId, counts] of Object.entries(build.assignments ?? {}))
@@ -104,7 +114,8 @@ export function migrateItemIds(db: Db, build: Build): Build {
  */
 function seedValues(
   db: Db,
-  build: Build,
+  build: BuildSnapshot,
+  hops: ReplacementHops,
   only?: string,
 ): Pick<Build, "values" | "bonusValues"> {
   // Top-level copies are enough: `writeInput` replaces the inner maps it touches.
@@ -118,7 +129,9 @@ function seedValues(
   );
   for (const [slotId, itemId] of picks) {
     if (!itemId || (only !== undefined && slotId !== only)) continue;
-    writeTypedValues(out, seedsFor(db, slotId, itemId), { overwrite: false });
+    writeTypedValues(out, seedsFor(db, slotId, itemId, hops), {
+      overwrite: false,
+    });
   }
   return { values: out.values, bonusValues: out.bonusValues };
 }
@@ -134,17 +147,22 @@ function slotRank(db: Db, slotId: string): number {
 }
 
 /** What a retired pick at `slotId` seeds, limited to what its replacement declares. */
-function seedsFor(db: Db, slotId: string, itemId: string): TypedValues {
+function seedsFor(
+  db: Db,
+  slotId: string,
+  itemId: string,
+  hops: ReplacementHops,
+): TypedValues {
   // The replacement's declarations, since that is the item the slot is about to hold.
-  const to = db.replacementFor(itemId);
+  const to = db.replacementFor(itemId, hops);
   const declared = new Set(
     (to?.dynamicStats ?? []).map((config) => config.stat),
   );
   const stat: SlotValues["stat"] = {};
-  for (const [key, value] of Object.entries(db.replacementSeeds(itemId)))
+  for (const [key, value] of Object.entries(db.replacementSeeds(itemId, hops)))
     if (value !== undefined && declared.has(key)) stat[key] = value;
 
-  const seeds = db.replacementBonusSeeds(itemId);
+  const seeds = db.replacementBonusSeeds(itemId, hops);
   const bonusValues: Record<string, BonusValues> = {};
   for (const { bonus } of to ? db.bonusesFor(to) : []) {
     const seed = seeds[bonus.id];
@@ -176,7 +194,22 @@ export function migrateSlotItem(db: Db, build: Build, slotId: string): Build {
   if (!from || !to) return build;
 
   const choices = { ...build.choices, [slotId]: to.id };
-  const seeded = seedValues(db, build, slotId);
+  const seeded = seedValues(db, build, "all", slotId);
 
   return { ...build, ...seeded, choices };
+}
+
+/**
+ * `build` with every `autoReplace` hop applied, its downloaded snapshot included, or the same
+ * object when there is nothing to do. Runs wherever a build meets its catalog, before the offer
+ * is computed. The snapshot moves the same way, or `sameContent` would read every migrated build
+ * as changed since its download.
+ */
+export function migrateAutoReplacements(db: Db, build: Build): Build {
+  const migrated = migrateItemIds(db, build, "auto");
+  const downloaded = build.downloaded;
+  const snapshot =
+    downloaded && migrateItemIds(db, downloaded.snapshot, "auto");
+  if (!downloaded || snapshot === downloaded.snapshot) return migrated;
+  return { ...migrated, downloaded: { ...downloaded, snapshot: snapshot! } };
 }
