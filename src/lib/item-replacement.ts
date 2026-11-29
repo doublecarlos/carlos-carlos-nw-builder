@@ -3,6 +3,9 @@
 // same convention bonus-attachment.ts keeps for `Item.bonuses`.
 import type { BonusValues, Item, ItemReplacement, StatValues } from "../types";
 
+/** Cap on `replacedBy` hops: a longer chain is authoring damage, not a real case. */
+export const REPLACEMENT_DEPTH = 8;
+
 export const replacementIdOf = (entry: string | ItemReplacement): string =>
   typeof entry === "string" ? entry : entry.item;
 

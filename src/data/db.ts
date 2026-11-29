@@ -13,6 +13,7 @@ import {
   NW_TAGS,
 } from "./data";
 import {
+  REPLACEMENT_DEPTH,
   isAutoReplacement,
   replacementBonusValuesOf,
   replacementIdOf,
@@ -68,13 +69,11 @@ const pushTo = <K>(map: Map<K, string[]>, key: K, value: string) => {
 const byItemLevel = (a: Item, b: Item) =>
   (Number(b.il) || 0) - (Number(a.il) || 0) || a.name.localeCompare(b.name);
 
-/** Cap on `replacedBy` hops: a longer chain is authoring damage, not a real case. */
-const REPLACEMENT_DEPTH = 8;
-
-/** Every `replacedBy` entry along `id`'s chain, in hop order, up to a missing or repeated
- *  item. `"auto"` stops before the first hop the player has to accept, as the boundaries apply
- *  only `autoReplace` hops. A cycle, dangle or over-long chain stops on the last entry that
- *  resolved; `validateReplacements` reports all three. */
+/** Every `replacedBy` entry along `id`'s chain, in hop order. `"auto"` stops before the first
+ *  hop the player has to accept, as the boundaries apply only `autoReplace` hops. A dangle stops
+ *  on the last entry that resolved. A cycle or a chain past `REPLACEMENT_DEPTH` yields nothing,
+ *  since any id it settled on would move again on the next walk. `validateReplacements` reports
+ *  all three. */
 function chainEntries(
   byId: ReadonlyMap<string, Item>,
   id: string,
@@ -83,11 +82,10 @@ function chainEntries(
   const entries: NonNullable<Item["replacedBy"]>[] = [];
   let item = byId.get(id) ?? null;
   const seen = new Set<string>([id]);
-  for (let hop = 0; hop < REPLACEMENT_DEPTH; hop++) {
-    if (!item?.replacedBy) break;
+  while (item?.replacedBy) {
     if (hops === "auto" && !isAutoReplacement(item.replacedBy)) break;
     const next = replacementIdOf(item.replacedBy);
-    if (seen.has(next)) break;
+    if (seen.has(next) || entries.length === REPLACEMENT_DEPTH) return [];
     const replacement = byId.get(next);
     if (!replacement) break;
     entries.push(item.replacedBy);

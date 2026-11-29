@@ -3,6 +3,7 @@
 import type { Item, Schema, Bonus, LintFinding } from "../../types";
 import { NW_SCHEMA } from "../data";
 import {
+  REPLACEMENT_DEPTH,
   replacementIdOf,
   isAutoReplacement,
   replacementValuesOf,
@@ -14,7 +15,8 @@ import { NO_CATEGORY } from "../catalog";
 /**
  * Every `Item.replacedBy` chain has to end somewhere real. A broken one never crashes -- it
  * just silently leaves builds on an item they were meant to move off, which only a lint finds.
- * Errors throughout: no reading of a self-reference, cycle or dangling target is intentional.
+ * Errors throughout: no reading of a self-reference, cycle, over-long chain or dangling target
+ * is intentional.
  */
 export function validateReplacements(
   items: Item[],
@@ -108,11 +110,13 @@ export function validateReplacements(
         });
     }
 
-    // One finding per cycle member: each is an item whose `replacedBy` needs fixing.
+    // One finding per item whose chain loops or runs too long: neither migrates at all.
     const seen = new Set<string>([item.id]);
     let cursor: string | undefined = target;
+    let hops = 0;
     while (cursor && !seen.has(cursor)) {
       seen.add(cursor);
+      hops++;
       const next: Item["replacedBy"] = byId.get(cursor)?.replacedBy;
       cursor = next ? replacementIdOf(next) : undefined;
     }
@@ -122,6 +126,13 @@ export function validateReplacements(
         kind: "item",
         name: item.id,
         message: `replacedBy chain loops back to "${cursor}"`,
+      });
+    } else if (hops > REPLACEMENT_DEPTH) {
+      findings.push({
+        level: "error",
+        kind: "item",
+        name: item.id,
+        message: `replacedBy chain runs past ${REPLACEMENT_DEPTH} hops`,
       });
     }
   }

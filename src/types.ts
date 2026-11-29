@@ -546,7 +546,8 @@ export interface Item {
    * through item-replacement.ts, same convention `Item.bonuses` uses.
    *
    * Independent of `hideFromPicker`; setting both is the ordinary retirement.
-   * `validateReplacements` reports cycles, dangling ids and stubs carrying content. */
+   * `validateReplacements` reports cycles, over-long chains, dangling ids and stubs carrying
+   * content. */
   replacedBy?: string | ItemReplacement;
   /** In-game internal item identifiers (`Hitem` in a demo record) that this catalog entry
    * stands for. The relation is many-to-many. Several game items routinely collapse onto one

@@ -155,6 +155,34 @@ describe("the automatic pass", () => {
     expect(replacements(testDb, migrated)).toEqual(new Map([["mid", "ring"]]));
   });
 
+  it("follows a run of renames to its end in one pass", () => {
+    const renamed = db.build(
+      [ring, stub("twice", "once"), stub("once", "ring")],
+      [],
+      NW_SCHEMA,
+      slotsData,
+    );
+    const migrated = migrateAutoReplacements(
+      renamed,
+      buildWith({ choices: { ring1: "twice" } }),
+    );
+    expect(migrated.choices.ring1).toBe("ring");
+  });
+
+  // The pass runs on every edit, so a loop that moved a pick would move it back on the next.
+  it("leaves a pick on a loop of renames where it is", () => {
+    const looped = db.build(
+      [stub("a", "b"), stub("b", "a")],
+      [],
+      NW_SCHEMA,
+      slotsData,
+    );
+    for (const id of ["a", "b"]) {
+      const b = buildWith({ choices: { ring1: id } });
+      expect(migrateAutoReplacements(looped, b)).toBe(b);
+    }
+  });
+
   it("leaves an offer alone, even when its target was renamed", () => {
     const b = buildWith({ choices: { ring1: "offered" } });
     expect(migrateAutoReplacements(testDb, b)).toBe(b);
