@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // LayerEditor's validation findings list: every lint error/warning across the composed
-// catalog (see catalog.validate). Purely a list -- jumping to what a finding points at is
-// the parent's job, since that means switching section/selection, which only it owns.
+// catalog (see catalog.validate). Purely a list -- jumping to what a finding points at, and
+// applying a finding's fix, is the parent's job, since only it owns the selection and layer.
 import BaseLink from "../ui/BaseLink.vue";
 import BaseDrawer from "../ui/BaseDrawer.vue";
 import type { LintFinding } from "../../types";
@@ -12,7 +12,13 @@ defineProps<{
 
 defineEmits<{
   select: [finding: LintFinding];
+  fix: [finding: LintFinding];
 }>();
+
+const FIX_LABEL: Record<NonNullable<LintFinding["fix"]>["kind"], string> = {
+  moveItem: "Move to",
+  dropItem: "Drop it for",
+};
 </script>
 
 <template>
@@ -44,6 +50,13 @@ defineEmits<{
           >{{ finding.name }}</BaseLink
         >
         <span class="min-w-0 wrap-anywhere">{{ finding.message }}</span>
+        <BaseLink
+          v-if="finding.fix"
+          data-testid="validation-fix"
+          class="flex-none"
+          @click="$emit('fix', finding)"
+          >{{ FIX_LABEL[finding.fix.kind] }} "{{ finding.fix.to }}"</BaseLink
+        >
       </li>
     </ul>
     <p v-if="findings.length > 40" class="mt-1 text-muted">

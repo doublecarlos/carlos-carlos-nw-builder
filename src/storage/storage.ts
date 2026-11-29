@@ -21,6 +21,7 @@ import { storedListRows } from "../lib/item-picker-list";
 import { coerceSettings } from "./migrations/format/settings-layout";
 import type { SlotData } from "../lib/slot-fields";
 import { migrateBuild, migrateOverlay } from "./migrations/format";
+import { canonicalizeOverlayItems } from "./migrations/catalog/overlay-item-ids";
 import { applyContextWrites } from "./migrations/format/stored-state";
 import type { StoredState } from "./migrations/format/stored-state";
 import { toRaw } from "vue";
@@ -542,9 +543,12 @@ function migrateDownloaded(
 }
 
 /** Coerces and migrates a stored overlay, the way a layer or a build's embedded catalog holds
- *  one. */
+ *  one, then moves it onto the live ids of the shipped and its own `autoReplace` stubs. */
 export function normalizeLayerOverlay(raw: unknown): CatalogOverlay {
-  return migrateOverlay(catalog.normalizeOverlay(raw));
+  return canonicalizeOverlayItems(
+    migrateOverlay(catalog.normalizeOverlay(raw)),
+    catalog.base(),
+  );
 }
 
 /** Tolerant coercion, same spirit as `normalize`. */

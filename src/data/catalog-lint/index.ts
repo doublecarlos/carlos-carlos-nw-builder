@@ -30,6 +30,7 @@ import {
   validateRankTiers,
 } from "./bonuses";
 import { validateReplacements } from "./replacements";
+import { validateItemRefs, staleItemEntries } from "./item-refs";
 import { validateItems, validateMaxCopies } from "./items";
 import { validateStableSlots, validateRequiredSlots } from "./required";
 import { validateFilterFields, validateFilters } from "./filters";
@@ -51,6 +52,8 @@ export {
   validateBonusAttachments,
   validateRankTiers,
   validateReplacements,
+  validateItemRefs,
+  staleItemEntries,
   validateItems,
   validateMaxCopies,
   validateStableSlots,
@@ -96,6 +99,7 @@ export function validate(
     ...validateBonusAttachments(items, bonuses),
     ...validateRankTiers(items, bonuses),
     ...validateReplacements(items, schema, bonuses),
+    ...validateItemRefs({ items, bonuses, presets, slots }),
     ...validateMaxCopies(items, slots, db.filterDefaultsOf(filters)),
     ...validateStableSlots(slots),
     ...validateFilterFields(db.filterFieldsOf(filters)),

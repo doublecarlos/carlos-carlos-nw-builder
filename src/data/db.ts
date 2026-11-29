@@ -76,7 +76,7 @@ const REPLACEMENT_DEPTH = 8;
  *  only `autoReplace` hops. A cycle, dangle or over-long chain stops on the last entry that
  *  resolved; `validateReplacements` reports all three. */
 function chainEntries(
-  byId: Map<string, Item>,
+  byId: ReadonlyMap<string, Item>,
   id: string,
   hops: ReplacementHops = "all",
 ): NonNullable<Item["replacedBy"]>[] {
@@ -104,13 +104,19 @@ function chainEntries(
  * migration.
  */
 function endOfChain(
-  byId: Map<string, Item>,
+  byId: ReadonlyMap<string, Item>,
   id: string,
   hops: ReplacementHops,
 ): Item | null {
   const last = chainEntries(byId, id, hops).at(-1);
   return last ? (byId.get(replacementIdOf(last)) ?? null) : null;
 }
+
+/** Where `id`'s `autoReplace` hops end in `byId`, or `id` itself when it has none. */
+export const autoReplacedId = (
+  byId: ReadonlyMap<string, Item>,
+  id: string,
+): string => endOfChain(byId, id, "auto")?.id ?? id;
 
 /** Values a retired id carries forward, merged along the chain with a later hop winning. */
 function collectSeeds(

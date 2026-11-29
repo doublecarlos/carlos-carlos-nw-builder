@@ -949,7 +949,15 @@ export interface LintFinding {
   name?: string;
   kind:
     "item" | "bonus" | "sectionPreset" | "slot" | "section" | "filter" | "tag";
+  /** An edit to the open layer that resolves this finding, offered beside it. */
+  fix?: LintFix;
 }
+
+/** A finding's fix, applied by the layer editor. `moveItem` moves the item entry under `from`
+ *  onto `to`; `dropItem` drops the entry under `from`, as an entry under `to` already wins. */
+export type LintFix =
+  | { kind: "moveItem"; from: string; to: string }
+  | { kind: "dropItem"; from: string; to: string };
 
 // --- builds (storage.ts) ---------------------------------------------------------------------
 

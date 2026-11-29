@@ -66,6 +66,7 @@ import {
 } from "@lucide/vue";
 import * as catalog from "../data/catalog";
 import * as catalogLint from "../data/catalog-lint";
+import * as storage from "../storage/storage";
 import { isRetired, slotLabel } from "../data/db";
 import { showNotice } from "../stores/notice";
 import { navigation } from "../lib/navigation";
@@ -887,8 +888,9 @@ const takenTags = computed(() => [
   ]),
 ]);
 
-const findings = computed(() =>
-  catalogLint.validate(
+const findings = computed(() => [
+  ...catalogLint.staleItemEntries(overlay.value),
+  ...catalogLint.validate(
     db.value.items,
     db.value.bonuses,
     undefined,
@@ -899,7 +901,7 @@ const findings = computed(() =>
     overlay.value.sectionOrder,
     db.value.tags,
   ),
-);
+]);
 
 const errorCount = computed(
   () => findings.value.filter((f) => f.level === "error").length,
@@ -1313,6 +1315,17 @@ function selectFinding(finding: LintFinding) {
   jumpTo(GROUP_OF_KIND[finding.kind], finding.name);
 }
 
+/** Apply a validation finding's fix to this layer. */
+function applyFix({ fix }: LintFinding) {
+  if (!fix) return;
+  const next =
+    fix.kind === "moveItem"
+      ? catalog.moveItem(overlay.value, fix.from, fix.to)
+      : catalog.revert(overlay.value, "items", fix.from);
+  const verb = fix.kind === "moveItem" ? "Move" : "Drop";
+  commit(null, `${verb} item "${fix.from}"`, next);
+}
+
 /** A bonus form's "Granted by" link: open that item. */
 const openItem = (itemId: string) => jumpTo("items", itemId);
 
@@ -1574,7 +1587,7 @@ async function importOverlay(event: Event) {
   if (!file) return;
   try {
     const parsed = JSON.parse(await file.text());
-    commit(null, "Import overlay", catalog.normalizeOverlay(parsed));
+    commit(null, "Import overlay", storage.normalizeLayerOverlay(parsed));
     showNotice("Overlay imported");
   } catch (error: unknown) {
     showNotice(
@@ -1920,6 +1933,7 @@ onUnmounted(() => {
       v-if="findings.length && !formOnly"
       :findings="findings"
       @select="selectFinding"
+      @fix="applyFix"
     />
 
     <div class="flex min-h-0 flex-1 flex-col items-stretch gap-3 lg:flex-row">
