@@ -1192,10 +1192,13 @@ function onCardLocate(need: SupplyNeed, label: string) {
   slotFilter.showSuppliersOf(need, label);
 }
 
-/** Names the destination off the same resolution `ensureTargetLayer` commits to, so the two
+/** Names the destination off the same resolution `ensureEditLayer` commits to, so the two
  *  cannot drift. Unnamed when there is no layer yet: it gets its name only once created. */
 const editLabel = computed(() => {
-  const target = layers.targetLayer.value;
+  const item = cardItem.value;
+  const target = item
+    ? layers.editLayerFor("items", item.id)
+    : layers.targetLayer.value;
   const where = target ? `“${target.name}”` : "a new layer";
   return viewport.coarsePointer.value
     ? `Edit this item in ${where}`
