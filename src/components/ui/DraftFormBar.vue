@@ -1,14 +1,5 @@
 <script lang="ts">
-import type { Component } from "vue";
-/** One secondary action, drawn as an icon button with its title as the tooltip, or as a
- *  labeled entry in the compact bar's menu. */
-export interface FormBarAction {
-  key: string;
-  title: string;
-  icon: Component;
-  testid?: string;
-  run: (event: MouseEvent) => void;
-}
+export type { FormBarAction } from "../../lib/form-bar-context";
 </script>
 
 <script setup lang="ts">
@@ -16,7 +7,8 @@ export interface FormBarAction {
 // Save/Revert/Duplicate/Delete actions and the form-level error line. `#leading` sits before
 // the title (ItemBonuses' collapse chevron), `#after-title` holds the caller's badges and
 // chips, `#extra-actions` its own controls (ItemBonuses' Detach), `extraActions` its own
-// actions as entries (ItemForm's From screenshot).
+// actions as entries (ItemForm's From screenshot). A top-level bar also shows the host's
+// `FORM_BAR_ENTRY_ACTIONS` after those.
 // Revert/Duplicate/Delete sit right after the title, as icons that gain their names when a
 // top-level bar is wide; Save is the one always-labeled button, on the right. A wide bar is one row where a long title wraps in place. A narrow
 // one (a container query, since the layer editor's list narrows the form at any width) puts
@@ -45,7 +37,11 @@ import FormBar from "./FormBar.vue";
 import IconButton from "./IconButton.vue";
 import type { EntryStatus } from "../../data/catalog";
 import { clickedControl } from "../../lib/control-click";
-import { FORM_BAR_CONTEXT } from "../../lib/form-bar-context";
+import {
+  FORM_BAR_CONTEXT,
+  FORM_BAR_ENTRY_ACTIONS,
+  type FormBarAction,
+} from "../../lib/form-bar-context";
 
 const props = withDefaults(
   defineProps<{
@@ -88,6 +84,7 @@ const props = withDefaults(
 
 const context = inject(FORM_BAR_CONTEXT, ref(null));
 const compact = computed(() => !props.embedded && context.value !== null);
+const hostActions = inject(FORM_BAR_ENTRY_ACTIONS, ref<FormBarAction[]>([]));
 const menu = ref<InstanceType<typeof BaseMenu> | null>(null);
 
 function runFromMenu(action: FormBarAction, event: MouseEvent) {
@@ -111,6 +108,7 @@ function onBarClick(event: MouseEvent) {
 const actions = computed<FormBarAction[]>(() => [
   ...builtInActions.value,
   ...props.extraActions,
+  ...(props.embedded ? [] : hostActions.value),
 ]);
 
 const builtInActions = computed<FormBarAction[]>(() =>

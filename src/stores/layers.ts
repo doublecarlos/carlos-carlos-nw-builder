@@ -23,6 +23,7 @@ import { layerOrder, persistMeta } from "./meta";
 import { flagStorageFailed, showNotice, showUndoNotice } from "./notice";
 import * as catalog from "../data/catalog";
 import { deepEqual } from "../lib/deep-equal";
+import * as layerTransfer from "../lib/layer-transfer";
 import type {
   Layer,
   CatalogGroup,
@@ -328,6 +329,57 @@ export function updatePreset(preset: SectionPreset): Layer {
     undoFor(layer.id),
   );
   return layer;
+}
+
+/**
+ * Moves `id`'s entry in `group` from one layer to another, or copies it with `keepSource`.
+ * `what` names the entry in the undo labels and the notice, e.g. `item "Sword"`. Each layer
+ * gets its own undo step; the notice's Undo takes back both. Returns whether anything moved.
+ */
+export function transferEntry(
+  fromId: string,
+  toId: string,
+  group: CatalogGroup,
+  id: string,
+  { keepSource = false, what }: { keepSource?: boolean; what: string },
+): boolean {
+  const from = _layers.value.get(fromId);
+  const to = _layers.value.get(toId);
+  if (!from || !to || fromId === toId) return false;
+  const result = layerTransfer.transferEntry(
+    from.overlay,
+    to.overlay,
+    group,
+    id,
+    { keepSource },
+  );
+  if (!result) return false;
+  if (!keepSource) {
+    history.snapshot(
+      "layer",
+      fromId,
+      null,
+      `Move ${what} to “${to.name}”`,
+      from.overlay,
+    );
+    updateOverlay(fromId, result.from);
+  }
+  history.snapshot(
+    "layer",
+    toId,
+    null,
+    `${keepSource ? "Copy" : "Move"} ${what} from “${from.name}”`,
+    to.overlay,
+  );
+  updateOverlay(toId, result.to);
+  showUndoNotice(
+    `${keepSource ? "Copied" : "Moved"} ${what} to “${to.name}”`,
+    () => {
+      undoFor(toId);
+      if (!keepSource) undoFor(fromId);
+    },
+  );
+  return true;
 }
 
 /** Whether the layer matches its last downloaded snapshot, ignoring key order. */

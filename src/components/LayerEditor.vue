@@ -54,9 +54,19 @@ import RailGutter from "./ui/RailGutter.vue";
 import BaseCheckbox from "./ui/BaseCheckbox.vue";
 import BaseBadge from "./ui/BaseBadge.vue";
 import TabStrip from "./ui/TabStrip.vue";
-import { FORM_BAR_CONTEXT } from "../lib/form-bar-context";
-import TabButton from "./ui/TabButton.vue";
 import {
+  FORM_BAR_CONTEXT,
+  FORM_BAR_ENTRY_ACTIONS,
+} from "../lib/form-bar-context";
+import TabButton from "./ui/TabButton.vue";
+import TransferEntryDialog, {
+  type TransferTarget,
+} from "./game/TransferEntryDialog.vue";
+import { hasEntry } from "../lib/layer-transfer";
+import * as pendingEdits from "../stores/pendingEdits";
+import * as selection from "../stores/selection";
+import {
+  ArrowRightLeft,
   Download,
   Redo2,
   RotateCcw,
@@ -258,6 +268,9 @@ interface GroupDef {
   rowsFrom?(db: Db, overlay: CatalogOverlay): EditorRow[];
   /** Clears this group's own duplicate seed before blanking the selection. */
   createNew(): void;
+  /** Whether an entry can move to another layer on its own. Slots and sections tie into each
+   *  other's layout, so they cannot. */
+  transferable: boolean;
 }
 const GROUPS: Record<EditorGroup, GroupDef> = {
   items: {
@@ -269,6 +282,7 @@ const GROUPS: Record<EditorGroup, GroupDef> = {
     labelIn: (db, id) => db.get(id)?.name ?? null,
     rowsFrom: itemRowsFrom,
     createNew: () => newItem(),
+    transferable: true,
   },
   bonuses: {
     group: "bonuses",
@@ -282,6 +296,7 @@ const GROUPS: Record<EditorGroup, GroupDef> = {
     },
     rowsFrom: bonusRowsFrom,
     createNew: () => newBonus(),
+    transferable: true,
   },
   filters: {
     group: "filters",
@@ -292,6 +307,7 @@ const GROUPS: Record<EditorGroup, GroupDef> = {
     labelIn: (db, id) => (filterNames(db).includes(id) ? id : null),
     rowsFrom: filterRowsFrom,
     createNew: () => newEntry("filters"),
+    transferable: true,
   },
   tags: {
     group: "tags",
@@ -302,6 +318,7 @@ const GROUPS: Record<EditorGroup, GroupDef> = {
     labelIn: (db, id) => (catalogLint.knownTags(db).includes(id) ? id : null),
     rowsFrom: tagRowsFrom,
     createNew: () => newEntry("tags"),
+    transferable: true,
   },
   sections: {
     group: "sections",
@@ -314,6 +331,7 @@ const GROUPS: Record<EditorGroup, GroupDef> = {
       return section ? section.label || section.id : null;
     },
     createNew: () => newSection(),
+    transferable: false,
   },
   slots: {
     group: "slots",
@@ -326,6 +344,7 @@ const GROUPS: Record<EditorGroup, GroupDef> = {
       return slot ? slot.label || slot.id : null;
     },
     createNew: () => newSlot(),
+    transferable: false,
   },
   sectionPresets: {
     group: "sectionPresets",
@@ -338,6 +357,7 @@ const GROUPS: Record<EditorGroup, GroupDef> = {
       return preset ? preset.label || preset.id : null;
     },
     createNew: () => newPreset(),
+    transferable: true,
   },
 };
 
@@ -1268,6 +1288,101 @@ function revertEntry(group: EditorGroup) {
   showNotice(`Reverted ${noun} "${label}" to the shipped version`);
 }
 
+// --- transfer to another layer ------------------------------------------------------------
+
+/** The group whose open entry the layer picker is moving, or null while it is closed. */
+const transferGroup = ref<EditorGroup | null>(null);
+
+/** The open entry of `group` as notices name it, e.g. `item "Sword"`. */
+function entryWhat(group: EditorGroup, id: string): string {
+  const { noun, labelIn } = GROUPS[group];
+  return `${noun} "${labelIn(db.value, id) ?? id}"`;
+}
+
+/** Every other layer in priority order, for the picker. */
+const transferTargets = computed<TransferTarget[]>(() => {
+  const group = transferGroup.value;
+  const id = group && selectedBySection[group];
+  if (!group || !id) return [];
+  return layers.layers.value
+    .filter((layer) => layer.id !== props.layer.id)
+    .map((layer) => ({
+      id: layer.id,
+      name: layer.name,
+      enabled: layer.enabled,
+      hasEntry: hasEntry(layer.overlay, group, id),
+    }));
+});
+
+// Only an entry this layer edits or adds has anything to move.
+provide(
+  FORM_BAR_ENTRY_ACTIONS,
+  computed(() => {
+    const group = activeGroup.value;
+    const status = selectedStatus.value;
+    const movable =
+      GROUPS[group].transferable &&
+      selectedBySection[group] &&
+      (status === "edited" || status === "added") &&
+      layers.layers.value.length > 1;
+    return movable
+      ? [
+          {
+            key: "transfer",
+            title: "Move to layer…",
+            icon: ArrowRightLeft,
+            testid: "transfer-entry-open",
+            run: () => openTransfer(group),
+          },
+        ]
+      : [];
+  }),
+);
+
+/** Debounced live edits land in this layer first, so they move along. */
+function openTransfer(group: EditorGroup) {
+  pendingEdits.flushAll();
+  transferGroup.value = group;
+}
+
+async function transferTo(toId: string, keepSource: boolean) {
+  const group = transferGroup.value;
+  transferGroup.value = null;
+  const id = group && selectedBySection[group];
+  const target = layers.layers.value.find((layer) => layer.id === toId);
+  if (!group || !id || !target) return;
+  const what = entryWhat(group, id);
+  if (hasEntry(target.overlay, group, id)) {
+    const { ok } = await confirm.ask({
+      title: "Overwrite entry",
+      message: `“${target.name}” already has its own ${what}. Replace it with this one?`,
+      confirmLabel: "Overwrite",
+      danger: true,
+      note: "The notice's Undo reverses this.",
+    });
+    if (!ok) return;
+  }
+  if (
+    !layers.transferEntry(props.layer.id, toId, group, id, { keepSource, what })
+  )
+    return;
+  if (!keepSource) followTo(toId, group, id);
+}
+
+/** Opens the moved entry in its new layer. The source's form would otherwise show what the
+ *  layers below provide, or nothing. Selecting the layer is a new place, so Back returns. */
+function followTo(layerId: string, group: EditorGroup, id: string) {
+  const { tab: target, routerKey } = GROUPS[group];
+  const state = layerEditorUi.getState(layerId);
+  for (const sibling of groupsOfTab(target))
+    state[GROUPS[sibling].routerKey] = "";
+  state[routerKey] = id;
+  state.section = target;
+  state.lastGroup = { ...state.lastGroup, [target]: group };
+  state.view = "detail";
+  void selection.selectLayer(layerId);
+}
+
 function restore(row: EditorRow | OutlineRow) {
   const group = GROUP_OF_KIND[row.kind];
   const { noun } = GROUPS[group];
@@ -1904,6 +2019,14 @@ onUnmounted(() => {
       <TriangleAlert class="size-4 flex-none" />
       Editing these is an advanced feature and may break in future app versions.
     </p>
+
+    <TransferEntryDialog
+      v-if="transferGroup && selectedBySection[transferGroup]"
+      :what="entryWhat(transferGroup, selectedBySection[transferGroup]!)"
+      :targets="transferTargets"
+      @pick="transferTo"
+      @close="transferGroup = null"
+    />
 
     <LayerExportModal
       v-if="showExport"
