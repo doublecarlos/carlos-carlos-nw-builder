@@ -103,10 +103,10 @@ export async function openNewItem(seed: Item) {
 /** The layer whose next mounting editor should show its open entry in the list. */
 let pendingReveal: string | null = null;
 
-/** Opens item `itemId` in the target layer's editor, showing it in the list. The layer's memory
- *  is set first, since a mounting editor restores from it. */
+/** Opens item `itemId` in the editor of the layer an edit of it goes to, showing it in the
+ *  list. The layer's memory is set first, since a mounting editor restores from it. */
 export function openItem(itemId: string) {
-  const layer = layers.ensureTargetLayer();
+  const layer = layers.ensureEditLayer("items", itemId);
   Object.assign(getState(layer.id), {
     section: "items",
     item: itemId,

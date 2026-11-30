@@ -10,7 +10,14 @@ import {
   hoverForCard,
 } from "./support/app";
 import { shippedItemName } from "./support/shippedData";
-import { addLayer, layerRow, renameViaSidebar } from "./support/nav";
+import {
+  addLayer,
+  buildRow,
+  navName,
+  layerRow,
+  moveUp,
+  renameViaSidebar,
+} from "./support/nav";
 import { importTestCatalog } from "./support/testCatalog";
 
 const SLOT_ID = "gear.head";
@@ -75,6 +82,39 @@ test("the edit button names the layer the edit would land in", async ({
     "aria-label",
     /Edit this item in “Tuning”/,
   );
+});
+
+// An existing item is edited where it shows from: the topmost enabled layer holding it, even
+// with an empty layer above. Writing to the top layer would make a copy of it there instead.
+test("the edit button opens an item in the layer holding it, not the top one", async ({
+  page,
+}) => {
+  const held = "Test Held Cap";
+  await openBuilder(page);
+  await importTestCatalog(page, {
+    items: [{ id: "test-held-cap", name: held, filter: "gear_head" }],
+    choices: { [SLOT_ID]: "test-held-cap" },
+  });
+  // A new layer joins at the bottom; moved above the holder, it is the top one.
+  await addLayer(page);
+  await moveUp(layerRow(page, "Layer 2"));
+  await expect(
+    page.getByTestId("library").locator(".nav-row--layer").first(),
+  ).toContainText("Layer 2");
+
+  await navName(buildRow(page, "Test catalog")).click();
+  await hoverForCard(page, slotRow(page, SLOT_ID));
+  const edit = card(page).getByTestId("item-card-edit");
+  await expect(edit).toHaveAttribute(
+    "aria-label",
+    /Edit this item in “Test catalog \(imported\)”/,
+  );
+  await edit.click();
+
+  await expect(page.getByTestId("item-name-input")).toHaveValue(held);
+  await expect(
+    page.locator("strong").filter({ hasText: "Test catalog (imported)" }),
+  ).toBeVisible();
 });
 
 // A two-piece set: shirt and pants share one bonus, credited to the shirt as the first

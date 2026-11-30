@@ -14,6 +14,10 @@ import * as selection from "../../../src/stores/selection";
 vi.mock("../../../src/stores/selection", () => ({ selectLayer: vi.fn() }));
 vi.mock("../../../src/stores/layers", () => ({
   ensureTargetLayer: () => ({ id: "layer-target" }),
+  // A held item opens in its holder; anything else falls back to the target layer.
+  ensureEditLayer: (_group: string, id: string) => ({
+    id: id === "item-held" ? "layer-holder" : "layer-target",
+  }),
 }));
 
 describe("layerEditorUi store", () => {
@@ -140,5 +144,13 @@ describe("openItem", () => {
     });
     openItem("item-x");
     expect(selection.selectLayer).toHaveBeenCalledWith("layer-target");
+  });
+
+  // Opening an existing item goes to the layer an edit of it would show from, not wherever
+  // new things go.
+  it("opens the item in the layer the edit layer rule picks for it", () => {
+    openItem("item-held");
+    expect(selection.selectLayer).toHaveBeenLastCalledWith("layer-holder");
+    expect(getState("layer-holder").item).toBe("item-held");
   });
 });

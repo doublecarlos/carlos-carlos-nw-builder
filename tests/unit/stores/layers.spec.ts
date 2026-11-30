@@ -1,5 +1,5 @@
 // Tests for stores/layers.ts: create/duplicate/delete/reorder, enable/disable,
-// ensureTargetLayer, allocatableIds, persistence.
+// target and edit layers, allocatableIds, persistence.
 import { describe, expect, it, vi } from "vitest";
 import type { AppMeta, SectionPreset } from "../../../src/types";
 
@@ -216,29 +216,6 @@ describe("layers store", () => {
     expect(layers.allocatableIds("items")).toEqual([]);
   });
 
-  it("ensureTargetLayer prefers the last selected layer", async () => {
-    const { layers } = await freshStores();
-    layers.createLayer("A");
-    const b = layers.createLayer("B");
-
-    // The last created layer is selected by default, so ensureTargetLayer returns it.
-    const target = layers.ensureTargetLayer();
-    expect(target.id).toBe(b.id);
-  });
-
-  it("ensureTargetLayer falls back to the top layer after the selected one is deleted", async () => {
-    const { layers } = await freshStores();
-    layers.createLayer("A");
-    layers.createLayer("B");
-
-    // Delete the selected layer (B).
-    layers.deleteLayer(layers.layers.value[layers.layers.value.length - 1].id);
-
-    // ensureTargetLayer should fall back to the top remaining layer (A).
-    const target = layers.ensureTargetLayer();
-    expect(target.name).toBe("A");
-  });
-
   it("enabledOverlays returns only enabled layers", async () => {
     const { layers } = await freshStores();
     layers.createLayer("A");
@@ -269,6 +246,91 @@ describe("layers store", () => {
     // Displayed order is [A, B]; A is on top, so it must be folded last.
     const names = layers.enabledOverlays.value.map((o) => o.items.i_x?.name);
     expect(names).toEqual(["from B", "from A"]);
+  });
+});
+
+// Where an edit lands is one rule: the topmost enabled layer, or for an existing entry the
+// topmost enabled layer holding it. Last-selected or last-created layers play no part, so the
+// destination is predictable and never shadowed by another layer.
+describe("target and edit layers", () => {
+  const overlayWithItem = (name: string) => ({
+    items: { i_x: { id: "i_x", name, filter: "mount" } },
+    bonuses: {},
+    sectionPresets: {},
+    slots: {},
+    sections: {},
+    filters: {},
+    tags: {},
+  });
+
+  it("targets the topmost layer, not the last created or selected one", async () => {
+    const { layers, selection } = await freshStores();
+    const top = layers.createLayer("Top");
+    const bottom = layers.createLayer("Bottom");
+    selection.selectLayer(bottom.id);
+
+    expect(layers.ensureTargetLayer().id).toBe(top.id);
+  });
+
+  it("skips a disabled layer when targeting", async () => {
+    const { layers } = await freshStores();
+    const top = layers.createLayer("Top");
+    const bottom = layers.createLayer("Bottom");
+    layers.setLayerEnabled(top.id, false);
+
+    expect(layers.ensureTargetLayer().id).toBe(bottom.id);
+  });
+
+  // An edit written into a disabled layer would not show.
+  it("creates a layer when every layer is disabled", async () => {
+    const { layers } = await freshStores();
+    const off = layers.createLayer("Off");
+    layers.setLayerEnabled(off.id, false);
+
+    expect(layers.targetLayer.value).toBeNull();
+    const created = layers.ensureTargetLayer();
+    expect(created.id).not.toBe(off.id);
+    expect(created.enabled).toBe(true);
+  });
+
+  it("edits an entry in the layer holding it, even below the top", async () => {
+    const { layers } = await freshStores();
+    layers.createLayer("Top");
+    const holder = layers.createLayer("Holder");
+    layers.updateOverlay(holder.id, overlayWithItem("from holder"));
+
+    expect(layers.editLayerFor("items", "i_x")?.id).toBe(holder.id);
+    expect(layers.ensureEditLayer("items", "i_x").id).toBe(holder.id);
+  });
+
+  it("edits in the topmost holder when several layers hold the entry", async () => {
+    const { layers } = await freshStores();
+    layers.createLayer("Top");
+    const upper = layers.createLayer("Upper");
+    const lower = layers.createLayer("Lower");
+    layers.updateOverlay(upper.id, overlayWithItem("from upper"));
+    layers.updateOverlay(lower.id, overlayWithItem("from lower"));
+
+    expect(layers.editLayerFor("items", "i_x")?.id).toBe(upper.id);
+  });
+
+  it("skips a disabled holder, which the composed catalog did not take the entry from", async () => {
+    const { layers } = await freshStores();
+    const off = layers.createLayer("Off");
+    const on = layers.createLayer("On");
+    layers.updateOverlay(off.id, overlayWithItem("from off"));
+    layers.updateOverlay(on.id, overlayWithItem("from on"));
+    layers.setLayerEnabled(off.id, false);
+
+    expect(layers.editLayerFor("items", "i_x")?.id).toBe(on.id);
+  });
+
+  it("edits an entry no layer holds in the target layer", async () => {
+    const { layers } = await freshStores();
+    const top = layers.createLayer("Top");
+    layers.createLayer("Bottom");
+
+    expect(layers.editLayerFor("items", "i_x")?.id).toBe(top.id);
   });
 });
 

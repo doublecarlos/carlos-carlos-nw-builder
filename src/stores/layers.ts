@@ -50,24 +50,36 @@ export const enabledOverlays = computed(() =>
     .reverse(),
 );
 
-/** The id of the last layer the user selected, for ensureTargetLayer. */
-const _lastLayerId = ref<string | null>(null);
-
-/** The layer an edit would be written to, or null when one would have to be created: the
- * last-selected one, else the top (highest-priority) one -- the top so the edit written there
- * is not shadowed by another layer. Side-effect free, so the UI can name it before the edit
- * commits to creating one. */
-export const targetLayer = computed<Layer | null>(() => {
-  const id = _lastLayerId.value;
-  if (id && _layers.value.has(id)) return _layers.value.get(id)!;
-  return layerOrder.value.length
-    ? (_layers.value.get(layerOrder.value[0]) ?? null)
-    : null;
-});
+/** The layer anything new is written to, or null when one would have to be created: the
+ * topmost enabled one, so the edit written there is visible and not shadowed by another layer.
+ * Side-effect free, so the UI can name it before the edit commits to creating one. */
+export const targetLayer = computed<Layer | null>(
+  () => layers.value.find((layer) => layer.enabled) ?? null,
+);
 
 /** `targetLayer`, guaranteed to exist: creates a "Layer 1" when there is nothing to target. */
 export function ensureTargetLayer(): Layer {
   return targetLayer.value ?? createLayer();
+}
+
+/** The topmost enabled layer whose overlay already defines `id` in `group`: the one the
+ * composed catalog took it from, and so the only one an edit can land in and still be visible.
+ * Null for a shipped entry no enabled layer has touched yet. */
+function ownerLayer(group: CatalogGroup, id: string): Layer | null {
+  return (
+    layers.value.find((layer) => layer.enabled && layer.overlay[group]?.[id]) ??
+    null
+  );
+}
+
+/** The layer an edit of an existing entry goes to: its owner, else `targetLayer`. */
+export function editLayerFor(group: CatalogGroup, id: string): Layer | null {
+  return ownerLayer(group, id) ?? targetLayer.value;
+}
+
+/** `editLayerFor`, guaranteed to exist the way `ensureTargetLayer` is. */
+export function ensureEditLayer(group: CatalogGroup, id: string): Layer {
+  return ownerLayer(group, id) ?? ensureTargetLayer();
 }
 
 /** Every id any layer's overlay names in `group`, enabled or not, since disabled layers are
@@ -114,7 +126,6 @@ function trashLayer(id: string): number | null {
   ) {
     const next = layerOrder.value[layerOrder.value.length - 1];
     if (next) selection.selectLayer(next);
-    else _lastLayerId.value = null;
   }
   return index;
 }
@@ -171,7 +182,6 @@ export function createLayer(name?: string): Layer {
   const layer = storage.defaultLayer(name ?? `Layer ${n}`);
   addLayer(layer, layerOrder.value.length);
   selection.selectLayer(layer.id);
-  _lastLayerId.value = layer.id;
   showNotice(`Created “${layer.name}”`);
   recordAdded(`create layer "${layer.name}"`, layer.id);
   return layer;
@@ -281,20 +291,9 @@ export function restoreOverlay(id: string, json: string) {
   updateOverlay(id, storage.normalizeLayerOverlay(JSON.parse(json)));
 }
 
-/** The enabled layer whose overlay already defines this preset, highest priority first -- the
- * one the composed catalog actually took it from, and so the only one an edit can land in
- * and still be visible. Null for a shipped preset no layer has touched yet. */
-function presetOwner(id: string): Layer | null {
-  return (
-    layers.value.find(
-      (layer) => layer.enabled && layer.overlay.sectionPresets?.[id],
-    ) ?? null
-  );
-}
-
 /**
- * Writes a section preset into the layer that already defines it, falling back to
- * `ensureTargetLayer()` for a shipped one, where it becomes an overlay edit over the shipped
+ * Writes a section preset into the layer `ensureEditLayer` picks: the one that already defines
+ * it, else the target layer for a shipped one, where it becomes an overlay edit over the shipped
  * entry, exactly what the layer editor's own preset form would produce. Returns the layer it
  * landed in, which the notice names: the write is invisible from the build editor otherwise.
  *
@@ -305,8 +304,8 @@ function presetOwner(id: string): Layer | null {
 export function updatePreset(preset: SectionPreset): Layer {
   const name = preset.label || preset.id;
   const selected = selection.selection.value;
-  const layer = presetOwner(preset.id) ?? ensureTargetLayer();
-  // `ensureTargetLayer` creates *and selects* a layer when there is none. Called from the
+  const layer = ensureEditLayer("sectionPresets", preset.id);
+  // `ensureEditLayer` creates *and selects* a layer when there is none. Called from the
   // build editor, where being thrown into a brand-new layer is not what was asked for, so
   // whatever was selected goes back.
   if (selected && selection.selection.value?.id !== selected.id) {
