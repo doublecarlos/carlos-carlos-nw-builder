@@ -481,3 +481,56 @@ describe("stored meta", () => {
     expect((await storedMeta()).layerOrder).toEqual([a.id, incoming.id]);
   });
 });
+
+// A transfer writes two layers, so each must get its own undo step: undoing one layer's half
+// alone must never lose the entry.
+describe("layers.transferEntry", () => {
+  const withItem = (name: string) => ({
+    items: { x: { id: "x", name } },
+    bonuses: {},
+    sectionPresets: {},
+    slots: {},
+    sections: {},
+    filters: {},
+    tags: {},
+  });
+
+  async function twoLayers() {
+    const stores = await freshStores();
+    const history = await import("../../../src/stores/history");
+    history._setLoading(false);
+    const from = stores.layers.createLayer("From");
+    const to = stores.layers.createLayer("To");
+    stores.layers.updateOverlay(from.id, withItem("Source"));
+    stores.layers.updateOverlay(to.id, withItem("Target"));
+    return { ...stores, from, to };
+  }
+
+  it("moves the entry and undoes each layer's half", async () => {
+    const { layers, from, to } = await twoLayers();
+
+    layers.transferEntry(from.id, to.id, "items", "x", { what: 'item "x"' });
+    expect(from.overlay.items.x).toBeUndefined();
+    expect(to.overlay.items.x?.name).toBe("Source");
+
+    layers.undoFor(to.id);
+    layers.undoFor(from.id);
+    expect(from.overlay).toEqual(withItem("Source"));
+    expect(to.overlay).toEqual(withItem("Target"));
+  });
+
+  it("leaves the source and its undo stack alone for a copy", async () => {
+    const { layers, from, to } = await twoLayers();
+    const history = await import("../../../src/stores/history");
+    const before = history.peek("layer", from.id, "undo");
+
+    layers.transferEntry(from.id, to.id, "items", "x", {
+      keepSource: true,
+      what: 'item "x"',
+    });
+
+    expect(from.overlay).toEqual(withItem("Source"));
+    expect(history.peek("layer", from.id, "undo")).toEqual(before);
+    expect(to.overlay.items.x?.name).toBe("Source");
+  });
+});
