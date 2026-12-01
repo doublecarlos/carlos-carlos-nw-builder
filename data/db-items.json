@@ -1475,7 +1475,7 @@
   },
   {
     "id": "arti-mythalar",
-    "name": "Arti: Mythalar",
+    "name": "Arti: Mythallar",
     "filter": "artifact_call",
     "bonuses": ["arti-mythalar"]
   },
@@ -4279,6 +4279,15 @@
     "hideFromPicker": true
   },
   {
+    "id": "glacial-native",
+    "name": "Glacial Native",
+    "filter": "overload",
+    "quality": "epic",
+    "il": 1,
+    "gameIds": ["Enchantment_Overload_Tracker_M34"],
+    "bonuses": ["glacial-native"]
+  },
+  {
     "id": "gladiator-s-craftiness",
     "name": "Gladiator's Craftiness",
     "filter": "insignia_bonus",
@@ -5486,6 +5495,24 @@
     "name": "Thay",
     "filter": "location",
     "tags": ["region:thay"]
+  },
+  {
+    "id": "location-the-defense-of-the-mythallar",
+    "name": "The Defense of the Mythallar",
+    "filter": "location",
+    "tags": ["region:m34"]
+  },
+  {
+    "id": "location-the-devourer-s-pit",
+    "name": "The Devourer's Pit",
+    "filter": "location",
+    "tags": ["region:m34"]
+  },
+  {
+    "id": "location-the-reghed-crevasse",
+    "name": "The Reghed Crevasse",
+    "filter": "location",
+    "tags": ["region:m34"]
   },
   {
     "id": "location-wildspace",
@@ -11313,6 +11340,7 @@
     "id": "stable-mystical-butterfly-wings",
     "name": "Mystical Butterfly Wings",
     "filter": "mount",
+    "gameIds": ["Mount_Butterfly_Wings_Teal_Slots"],
     "insigniaSlots": [
       {
         "shape": "crescent"
