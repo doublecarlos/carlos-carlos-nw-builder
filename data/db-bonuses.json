@@ -187,7 +187,7 @@
   },
   {
     "id": "arti-mythalar",
-    "name": "Arti: Mythalar",
+    "name": "Arti: Mythallar",
     "grants": [
       {
         "when": {
@@ -1472,10 +1472,29 @@
             "below": 1
           }
         },
-        "stats": {
-          "recharge": 0.065,
-          "movement": 0.065
-        }
+        "tiers": [
+          {
+            "atLeast": 1,
+            "stats": {
+              "recharge": 0.065,
+              "movement": 0.065
+            }
+          },
+          {
+            "atLeast": 2,
+            "stats": {
+              "recharge": 0.115,
+              "movement": 0.115
+            }
+          },
+          {
+            "atLeast": 3,
+            "stats": {
+              "recharge": 0.14,
+              "movement": 0.14
+            }
+          }
+        ]
       }
     ]
   },
@@ -1499,6 +1518,31 @@
         "scale": {
           "formula": "$chill"
         }
+      }
+    ]
+  },
+  {
+    "id": "glacial-native",
+    "name": "Glacial Native",
+    "grants": [
+      {
+        "when": {
+          "equipped": {
+            "tag": "region:m34"
+          }
+        },
+        "stats": {
+          "acc_p": 0.02,
+          "incoming_damage": -0.05
+        },
+        "dynamicStats": [
+          {
+            "stat": "overall_damage",
+            "min": 0,
+            "max": 0.05,
+            "default": 0.02
+          }
+        ]
       }
     ]
   },

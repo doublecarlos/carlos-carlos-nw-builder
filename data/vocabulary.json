@@ -502,6 +502,9 @@
     "region:chult": {
       "label": "Location: Chult"
     },
+    "region:m34": {
+      "label": "Location: Mod 34"
+    },
     "region:sword-coast": {
       "label": "Location: Sword Coast"
     },
