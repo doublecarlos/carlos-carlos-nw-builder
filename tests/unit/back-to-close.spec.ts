@@ -12,18 +12,24 @@ interface Entry {
   href: string;
 }
 
-/** A window with an in-memory history, whose traversals fire popstate a task later. */
+/** A window with an in-memory history, whose traversals fire popstate a task later. `lagMs`
+ *  holds a traversal back that long before it moves history at all, as a loaded browser can. */
 function fakeWindow(
   initial: Entry[] = [{ state: { build: "b1" }, href: "/?build=b1" }],
+  { lagMs = 0 } = {},
 ) {
   const target = new EventTarget();
   const entries: Entry[] = [...initial];
   let index = entries.length - 1;
+  const apply = (to: number) => {
+    index = to;
+    setTimeout(() => target.dispatchEvent(new Event("popstate")));
+  };
   const go = (delta: number) => {
     const to = index + delta;
     if (delta === 0 || to < 0 || to >= entries.length) return;
-    index = to;
-    setTimeout(() => target.dispatchEvent(new Event("popstate")));
+    if (lagMs) setTimeout(() => apply(to), lagMs);
+    else apply(to);
   };
   const host = {
     history: {
@@ -249,6 +255,50 @@ describe("createBackToClose", () => {
     expect(win.stack()).toEqual(["/?build=b1"]);
     await idle();
     expect(win.stack()).toEqual(["/?build=b1", "/?build=b2"]);
+  });
+
+  // Firefox under load can take over a second to apply a step back. Writing the route before
+  // it lands puts the route above the marker, and the late pop then reads as the user's Back.
+  it("a route write waits out a step back that lands late", async () => {
+    vi.useFakeTimers();
+    try {
+      const win = fakeWindow(undefined, { lagMs: 2500 });
+      const { hold, beneath, idle } = createBackToClose(win.host);
+      const release = hold(vi.fn());
+      win.listen();
+
+      void release();
+      beneath(() =>
+        win.host.history.pushState({ build: "b2" }, "", "/?build=b2"),
+      );
+      const settled = idle();
+      await vi.advanceTimersByTimeAsync(5000);
+      await settled;
+      expect(win.stack()).toEqual(["/?build=b1", "/?build=b2"]);
+      expect(win.app).not.toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  // A step that never moves history must not hold every later write forever.
+  it("gives up on a step back that never lands", async () => {
+    vi.useFakeTimers();
+    try {
+      const win = fakeWindow(undefined, { lagMs: 60_000 });
+      const { hold, beneath } = createBackToClose(win.host);
+      const release = hold(vi.fn());
+
+      void release();
+      const write = vi.fn();
+      beneath(write);
+      await vi.advanceTimersByTimeAsync(5000);
+      expect(write).not.toHaveBeenCalled();
+      await vi.advanceTimersByTimeAsync(10_000);
+      expect(write).toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("Forward onto a closed overlay's marker steps back off it", async () => {

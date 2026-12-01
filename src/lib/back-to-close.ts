@@ -20,8 +20,10 @@
 /** The key flagging a marker entry's history state. Its value is the marker's depth. */
 export const MARKER = "backToClose";
 
-/** How long a traversal waits for its own pop before giving up on it. */
-const SETTLE_TIMEOUT_MS = 1000;
+/** How often a traversal checks whether it landed without its pop arriving. */
+const SETTLE_CHECK_MS = 1000;
+/** How long a traversal that has not moved history waits before giving up on it. */
+const SETTLE_GIVE_UP_MS = 10_000;
 
 /** The slice of `window` this needs. */
 export interface BackHost {
@@ -58,14 +60,26 @@ export function createBackToClose(host: BackHost) {
   /** Callers waiting for the queue to drain. */
   let waiters: (() => void)[] = [];
 
-  /** Moves `delta` entries and pauses the queue until the pop lands. */
+  /** Moves `delta` entries and pauses the queue until the pop lands. A browser can take over a
+   *  second to apply a traversal, so while history still shows the entry it left, the pop is
+   *  late rather than lost: running the next write then would land it above the entry the
+   *  traversal is about to leave. Every entry this steps between differs in its state. */
   function traverse(delta: number) {
+    const from = JSON.stringify(host.history.state ?? null);
+    let waited = 0;
+    let timer: ReturnType<typeof setTimeout>;
     const done = () => {
       clearTimeout(timer);
       settling = null;
       pump();
     };
-    const timer = setTimeout(done, SETTLE_TIMEOUT_MS);
+    const check = () => {
+      waited += SETTLE_CHECK_MS;
+      const moved = JSON.stringify(host.history.state ?? null) !== from;
+      if (moved || waited >= SETTLE_GIVE_UP_MS) done();
+      else timer = setTimeout(check, SETTLE_CHECK_MS);
+    };
+    timer = setTimeout(check, SETTLE_CHECK_MS);
     settling = done;
     host.history.go(delta);
   }
