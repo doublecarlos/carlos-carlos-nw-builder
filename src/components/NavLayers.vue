@@ -1,11 +1,11 @@
 <script setup lang="ts">
 // Layer list section inside the left sidebar. Pure presentation.
-import { computed, useTemplateRef, type Component } from "vue";
+import { computed, useTemplateRef } from "vue";
 import BaseButton from "./ui/BaseButton.vue";
 import BaseTooltip from "./ui/BaseTooltip.vue";
 import BaseCheckbox from "./ui/BaseCheckbox.vue";
 import BaseInput from "./ui/BaseInput.vue";
-import { Plus } from "@lucide/vue";
+import { FileX, Plus } from "@lucide/vue";
 
 import NavRow from "./NavRow.vue";
 import DropIndicator from "./ui/DropIndicator.vue";
@@ -13,6 +13,7 @@ import DropIndicator from "./ui/DropIndicator.vue";
 import { matchesQuery } from "../lib/text-filter";
 import { useDragHandles, useDropList } from "../composables/useDragAndDrop";
 import { useReorderMotion } from "../composables/useReorderMotion";
+import type { NavMenuItem } from "../lib/nav-menu";
 import type { Layer } from "../types";
 
 const props = defineProps<{
@@ -22,18 +23,13 @@ const props = defineProps<{
   renamingId: string | null;
   renameText: string;
   menuOpenId: string | null;
-  menuItems: {
-    action: string;
-    label: string;
-    /** Lucide component rendered left of the label. */
-    icon?: Component;
-    danger?: boolean;
-    disabled?: boolean;
-  }[];
+  menuItems: NavMenuItem[];
   /** The kebab's bounding rect (placement) and element (focus-restore), for NavContextMenu. */
   menuOrigin: { anchor: DOMRect; trigger: HTMLElement } | null;
   canMoveUp: (id: string) => boolean;
   canMoveDown: (id: string) => boolean;
+  /** Marks a layer the composed data files leave out. */
+  keptOutOfDataFiles: (layer: Layer) => boolean;
 }>();
 
 const emit = defineEmits<{
@@ -126,6 +122,10 @@ function dragHandleProps(id: string, index: number) {
         :row-props="dropList.rowProps(i)"
         :is-drop-into="false"
         :disabled="!l.enabled"
+        :icon="keptOutOfDataFiles(l) ? FileX : undefined"
+        :icon-label="
+          keptOutOfDataFiles(l) ? 'Kept out of data files' : undefined
+        "
         @activate="(id) => $emit('select', id)"
         @select="(id) => $emit('select', id)"
         @rename-start="(id, name) => $emit('rename-start', id, name)"

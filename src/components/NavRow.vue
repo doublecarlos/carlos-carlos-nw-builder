@@ -39,6 +39,8 @@ const props = defineProps<{
   collapsed?: boolean;
   /** Display-only leading icon, rendered inside the name button. */
   icon?: Component;
+  /** Names the icon for assistive tech, when it marks a state rather than decorates. */
+  iconLabel?: string;
   /** Trailing count rendered inside the name button (the builds anywhere in a folder). */
   count?: number;
 }>();
@@ -180,6 +182,8 @@ function onRowKeydown(event: KeyboardEvent) {
           :is="icon"
           v-if="icon"
           class="size-[14px] flex-none text-muted"
+          :role="iconLabel ? 'img' : undefined"
+          :aria-label="iconLabel"
         />
         <span
           class="min-w-0 flex-1 overflow-hidden text-ellipsis whitespace-nowrap"

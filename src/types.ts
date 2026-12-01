@@ -1081,6 +1081,9 @@ export interface Layer {
   name: string;
   /** Travels with the layer in a download. */
   enabled: boolean;
+  /** Maintainer mode: folds into the app as usual but stays out of the composed data files.
+   *  Stored only when true. Travels with the layer in a download. */
+  excludeFromDataFiles?: true;
   overlay: CatalogOverlay;
   /** Full content as last downloaded or imported - decision 15. */
   downloaded?: { snapshot: LayerSnapshot; at: number };

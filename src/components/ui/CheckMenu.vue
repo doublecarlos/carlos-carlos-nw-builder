@@ -17,8 +17,8 @@ export interface CheckMenuItem {
 // Built on BaseMenu with `role="group"`, not `menu`: a checkbox is a semantics mismatch for a
 // menuitem. Roving focus still moves over the native `<input>`s.
 import BaseButton from "./BaseButton.vue";
-import BaseCheckbox from "./BaseCheckbox.vue";
 import BaseMenu from "./BaseMenu.vue";
+import MenuCheckItem from "./MenuCheckItem.vue";
 import IconButton from "./IconButton.vue";
 
 withDefaults(
@@ -74,20 +74,16 @@ const emit = defineEmits<{ toggle: [key: string] }>();
         </BaseButton>
       </template>
 
-      <!-- BaseCheckbox is a label wrapping its input, so padding it makes the whole row the
-           hit target. -->
-      <BaseCheckbox
+      <MenuCheckItem
         v-for="item in items"
         :key="item.key"
-        class="rounded-md px-2 py-1.5 hover:bg-surface-2"
-        :class="item.disabled && 'opacity-60'"
         :model-value="item.checked"
         :disabled="item.disabled"
         :data-testid="testid ? `${testid}:${item.key}` : undefined"
         @update:model-value="emit('toggle', item.key)"
       >
         {{ item.label }}
-      </BaseCheckbox>
+      </MenuCheckItem>
     </BaseMenu>
   </div>
 </template>

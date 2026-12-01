@@ -19,6 +19,7 @@ import type { NavStepOutcome } from "./navHistory";
 import * as trash from "./trash";
 import * as pendingEdits from "./pendingEdits";
 import * as selection from "./selection";
+import * as maintainer from "./maintainer";
 import { layerOrder, persistMeta } from "./meta";
 import { flagStorageFailed, showNotice, showUndoNotice } from "./notice";
 import * as catalog from "../data/catalog";
@@ -50,11 +51,31 @@ export const enabledOverlays = computed(() =>
     .reverse(),
 );
 
+/** Whether a layer stays out of the composed data files. Only maintainer mode has data
+ *  files, so outside it the flag is inert. */
+export function keptOutOfDataFiles(layer: Layer): boolean {
+  return maintainer.enabled.value && layer.excludeFromDataFiles === true;
+}
+
+/** `enabledOverlays` without the layers kept out of the data files: what the maintainer
+ *  export composes. */
+export const dataFileOverlays = computed(() =>
+  layers.value
+    .filter((l) => l.enabled && !keptOutOfDataFiles(l))
+    .map((l) => l.overlay)
+    .reverse(),
+);
+
 /** The layer anything new is written to, or null when one would have to be created: the
  * topmost enabled one, so the edit written there is visible and not shadowed by another layer.
+ * A layer kept out of the data files is passed over while another enabled one exists, so
+ * catalog additions land where the export will pick them up.
  * Side-effect free, so the UI can name it before the edit commits to creating one. */
 export const targetLayer = computed<Layer | null>(
-  () => layers.value.find((layer) => layer.enabled) ?? null,
+  () =>
+    layers.value.find((layer) => layer.enabled && !keptOutOfDataFiles(layer)) ??
+    layers.value.find((layer) => layer.enabled) ??
+    null,
 );
 
 /** `targetLayer`, guaranteed to exist: creates a "Layer 1" when there is nothing to target. */
@@ -235,6 +256,33 @@ export function setLayerEnabled(id: string, on: boolean) {
     label: `${on ? "enable" : "disable"} layer "${layer.name}"`,
     undo: () => setField(id, "enabled", !on),
     redo: () => setField(id, "enabled", on),
+  });
+}
+
+/** Writes the data-file flag, stored only when set so a cleared layer matches its download. */
+function writeExcluded(layer: Layer, on: boolean) {
+  if (on) layer.excludeFromDataFiles = true;
+  else delete layer.excludeFromDataFiles;
+  markDirty(layer.id);
+}
+
+/** The undo/redo step for the flag, landing the selection on the layer like `setField`. */
+function applyExcluded(id: string, on: boolean): NavStepOutcome {
+  const layer = _layers.value.get(id);
+  if (!layer) return false;
+  writeExcluded(layer, on);
+  selection.selectLayer(id);
+  return { focusId: id };
+}
+
+export function setExcludedFromDataFiles(id: string, on: boolean) {
+  const layer = _layers.value.get(id);
+  if (!layer || (layer.excludeFromDataFiles === true) === on) return;
+  writeExcluded(layer, on);
+  navHistory.record({
+    label: `${on ? "keep" : "include"} layer "${layer.name}" ${on ? "out of" : "in"} data files`,
+    undo: () => applyExcluded(id, !on),
+    redo: () => applyExcluded(id, on),
   });
 }
 

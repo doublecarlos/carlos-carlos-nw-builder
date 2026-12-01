@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // LayerEditor's export window: this layer's raw overlay JSON, plus, in maintainer mode, the
-// composed data files across every enabled layer. The parent keeps the active tab.
+// composed data files across every enabled layer not kept out of them. The parent keeps the
+// active tab.
 //
 // The maintainer tabs can also send their file to the local server (data/writeback.ts).
 //
@@ -17,6 +18,7 @@ import * as catalog from "../../data/catalog";
 import * as layers from "../../stores/layers";
 import * as maintainer from "../../stores/maintainer";
 import { downloadText } from "../../lib/download";
+import { exclusionFindings } from "../../lib/data-file-export";
 import type { CatalogOverlay } from "../../types";
 
 const props = defineProps<{
@@ -42,7 +44,7 @@ interface DataFileTab {
   tab: string;
   /** The file under `data/` the tab regenerates; doubles as the tab's label. */
   file: string;
-  /** `composed` folds every enabled layer. */
+  /** `composed` folds every enabled layer not kept out of the data files. */
   render: (exporter: CatalogExportModule, composed: Composed) => string;
 }
 
@@ -103,15 +105,33 @@ watchEffect(() => {
   });
 });
 
+const exportComposed = computed(() =>
+  catalog.compose(layers.dataFileOverlays.value),
+);
+
+/** Enabled layers the data files leave out, top first. */
+const keptOutNames = computed(() =>
+  layers.layers.value
+    .filter((layer) => layer.enabled && layers.keptOutOfDataFiles(layer))
+    .map((layer) => layer.name),
+);
+
+/** What leaving those layers out breaks in the export. Empty when none are left out, without
+ *  linting anything. */
+const keptOutFindings = computed(() => {
+  if (!dataFileTab.value || keptOutNames.value.length === 0) return [];
+  return exclusionFindings(
+    catalog.compose(layers.enabledOverlays.value),
+    exportComposed.value,
+  );
+});
+
 const exportText = computed(() => {
   const entry = dataFileTab.value;
   // "This layer": raw overlay JSON.
   if (!entry) return JSON.stringify(props.overlay, null, 2);
   if (!catalogExport.value) return "Loading…";
-  return entry.render(
-    catalogExport.value,
-    catalog.compose(layers.enabledOverlays.value),
-  );
+  return entry.render(catalogExport.value, exportComposed.value);
 });
 
 const exportName = computed(
@@ -196,6 +216,23 @@ function downloadExport() {
         </TabStrip>
       </div>
       <CodeBlock :value="exportText" :rows="20" class="w-full" />
+      <div
+        v-if="keptOutFindings.length"
+        class="mt-2 rounded-md bg-danger-soft p-2"
+        data-testid="layer-export-kept-out-findings"
+      >
+        <p class="text-danger">
+          Leaving out {{ keptOutNames.join(", ") }} adds
+          {{ keptOutFindings.length }}
+          problem{{ keptOutFindings.length === 1 ? "" : "s" }} to the export:
+        </p>
+        <ul class="mt-1 list-disc pl-5">
+          <li v-for="(finding, i) in keptOutFindings.slice(0, 10)" :key="i">
+            <template v-if="finding.name">{{ finding.name }}: </template
+            >{{ finding.message }}
+          </li>
+        </ul>
+      </div>
       <!-- One group under the code, so the tab strip keeps its row on every tab. -->
       <div class="mt-2 flow-wrap flex justify-end gap-2">
         <BaseButton @click="copyExport"><Copy />Copy</BaseButton>
@@ -207,7 +244,11 @@ function downloadExport() {
           data-testid="layer-export-save"
           @click="sendToLocalServer"
           ><Save />{{
-            saving ? "Sending…" : "Send to local server"
+            saving
+              ? "Sending…"
+              : keptOutFindings.length
+                ? "Send anyway"
+                : "Send to local server"
           }}</BaseButton
         >
       </div>
@@ -219,9 +260,13 @@ function downloadExport() {
       >
         {{ saveStatus.message }}
       </p>
-      <p class="mt-1 text-muted">
+      <p class="mt-1 text-muted" data-testid="layer-export-note">
         <template v-if="effectiveTab === 'overlay'">
           Raw overlay JSON for this layer.
+        </template>
+        <template v-else-if="keptOutNames.length">
+          Composed from the base files and the enabled layers, except
+          {{ keptOutNames.join(", ") }}.
         </template>
         <template v-else>
           Composed from the base files and all enabled layers.

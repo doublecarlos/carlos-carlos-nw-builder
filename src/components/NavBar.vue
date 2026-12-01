@@ -23,6 +23,7 @@ import * as builds from "../stores/builds";
 import * as folders from "../stores/folders";
 import * as layers from "../stores/layers";
 import * as navHistory from "../stores/navHistory";
+import * as maintainer from "../stores/maintainer";
 import * as selection from "../stores/selection";
 import * as buildEditor from "../stores/buildEditor";
 import * as trash from "../stores/trash";
@@ -424,10 +425,24 @@ function navMenuItems() {
   return [];
 }
 
-const layerMenuItems = (id: string) => [
+/** The data files only exist in maintainer mode, so the toggle shows only there. */
+function dataFilesItem(id: string): NavMenuItem[] {
+  if (!maintainer.enabled.value) return [];
+  const layer = layers.layers.value.find((l) => l.id === id);
+  return [
+    {
+      action: "toggle-data-files",
+      label: "Keep out of data files",
+      checked: layer?.excludeFromDataFiles === true,
+    },
+  ];
+}
+
+const layerMenuItems = (id: string): NavMenuItem[] => [
   renameItem(),
   { action: "duplicate", label: "Duplicate", icon: Copy },
   { action: "download", label: "Download…", icon: Download },
+  ...dataFilesItem(id),
   {
     action: "revert",
     label: "Revert to last downloaded",
@@ -455,9 +470,9 @@ function onNavMenuAction(action: string, id: string, skip: boolean) {
   else onBuildMenuAction(action, id, skip);
 }
 
-/** Dispatchers close the menu first, or the modal opens in front of a menu still on the row. */
+/** NavContextMenu closes itself before a command reaches these, so a modal never opens in
+ *  front of a menu still on the row. */
 function onFolderMenuAction(action: string, id: string, skip: boolean) {
-  closeMenu();
   if (action.startsWith("move-to:")) {
     placeRow(id, action.slice("move-to:".length) || null);
     return;
@@ -479,7 +494,6 @@ function onFolderMenuAction(action: string, id: string, skip: boolean) {
 }
 
 function onBuildMenuAction(action: string, id: string, skip: boolean) {
-  closeMenu();
   if (action.startsWith("move-to:")) {
     placeRow(id, action.slice("move-to:".length) || null);
     return;
@@ -506,9 +520,16 @@ function onBuildMenuAction(action: string, id: string, skip: boolean) {
   }
 }
 
+function toggleDataFiles(id: string) {
+  const layer = layers.layers.value.find((l) => l.id === id);
+  if (layer) layers.setExcludedFromDataFiles(id, !layer.excludeFromDataFiles);
+}
+
 function onLayerMenuAction(action: string, id: string, skip: boolean) {
-  closeMenu();
   switch (action) {
+    case "toggle-data-files":
+      toggleDataFiles(id);
+      break;
     case "rename":
       startRename("layer", id, layerName(id));
       break;
@@ -528,7 +549,6 @@ function onLayerMenuAction(action: string, id: string, skip: boolean) {
 }
 
 function onTrashMenuAction(action: string, key: string, skip: boolean) {
-  closeMenu();
   const entry = trash.trashed.value.find(
     (t) => `${t.kind}_${t.item.id}` === key,
   );
@@ -618,6 +638,7 @@ useEventListener(document, "scroll", onScrollCapture, {
       :menu-origin="menuOrigin"
       :can-move-up="(id) => layerIndex(id) !== 0"
       :can-move-down="(id) => layerIndex(id) !== layers.layers.value.length - 1"
+      :kept-out-of-data-files="layers.keptOutOfDataFiles"
       @update:filter="(v) => (layerFilter = v)"
       @select="(id) => selection.pickLayer(id)"
       @toggle-enabled="(id) => toggleLayerEnabled(id)"

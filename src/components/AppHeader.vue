@@ -90,7 +90,6 @@ function toggleTools(event: MouseEvent) {
 }
 
 function onTool(action: string) {
-  toolsOrigin.value = null;
   if (action === "stable") stableBrowser.openReference();
 }
 
