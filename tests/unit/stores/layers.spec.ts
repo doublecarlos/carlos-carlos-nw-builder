@@ -596,3 +596,98 @@ describe("layers.transferEntry", () => {
     expect(to.overlay.items.x?.name).toBe("Source");
   });
 });
+
+// A maintainer can keep a layer of their own enabled in the app yet out of the composed data
+// files they send to the repo. Outside maintainer mode there are no data files, so the flag
+// must change nothing there.
+describe("layers kept out of the data files", () => {
+  async function maintainerStores(on = true) {
+    const stores = await freshStores();
+    const maintainer = await import("../../../src/stores/maintainer");
+    maintainer.setEnabled(on);
+    const navHistory = await import("../../../src/stores/navHistory");
+    return { ...stores, navHistory };
+  }
+
+  const overlayNaming = (name: string) => ({
+    items: { [name]: { id: name, name } },
+    bonuses: {},
+    sectionPresets: {},
+    slots: {},
+    sections: {},
+    filters: {},
+    tags: {},
+  });
+
+  it("leaves a kept-out layer out of dataFileOverlays but not enabledOverlays", async () => {
+    const { layers } = await maintainerStores();
+    const a = layers.createLayer("A");
+    const mine = layers.createLayer("Mine");
+    const c = layers.createLayer("C");
+    for (const l of [a, mine, c])
+      layers.updateOverlay(l.id, overlayNaming(l.name));
+    layers.setExcludedFromDataFiles(mine.id, true);
+
+    const names = (overlays: { items: Record<string, unknown> }[]) =>
+      overlays.map((o) => Object.keys(o.items)[0]);
+    expect(names(layers.enabledOverlays.value)).toEqual(["C", "Mine", "A"]);
+    // Same fold order as the app, minus the kept-out layer.
+    expect(names(layers.dataFileOverlays.value)).toEqual(["C", "A"]);
+  });
+
+  it("has no effect outside maintainer mode", async () => {
+    const { layers } = await maintainerStores(false);
+    const mine = layers.createLayer("Mine");
+    layers.createLayer("Other");
+    layers.setExcludedFromDataFiles(mine.id, true);
+
+    expect(layers.keptOutOfDataFiles(mine)).toBe(false);
+    expect(layers.dataFileOverlays.value).toHaveLength(2);
+    expect(layers.targetLayer.value?.id).toBe(mine.id);
+  });
+
+  // New catalog entries written to a kept-out layer would silently never ship.
+  it("targets the topmost layer the data files take", async () => {
+    const { layers } = await maintainerStores();
+    const mine = layers.createLayer("Mine");
+    const shared = layers.createLayer("Shared");
+    layers.setExcludedFromDataFiles(mine.id, true);
+
+    expect(layers.targetLayer.value?.id).toBe(shared.id);
+  });
+
+  it("still targets a kept-out layer when it is the only enabled one", async () => {
+    const { layers } = await maintainerStores();
+    const mine = layers.createLayer("Mine");
+    const off = layers.createLayer("Off");
+    layers.setLayerEnabled(off.id, false);
+    layers.setExcludedFromDataFiles(mine.id, true);
+
+    expect(layers.targetLayer.value?.id).toBe(mine.id);
+  });
+
+  it("still edits an entry in the kept-out layer that holds it", async () => {
+    const { layers } = await maintainerStores();
+    const mine = layers.createLayer("Mine");
+    layers.createLayer("Shared");
+    layers.updateOverlay(mine.id, overlayNaming("own"));
+    layers.setExcludedFromDataFiles(mine.id, true);
+
+    expect(layers.editLayerFor("items", "own")?.id).toBe(mine.id);
+  });
+
+  // Stored only when set, so clearing it leaves the layer matching its last download.
+  it("toggles as one undoable step and clears back to no field", async () => {
+    const { layers, navHistory } = await maintainerStores();
+    const mine = layers.createLayer("Mine");
+
+    layers.setExcludedFromDataFiles(mine.id, true);
+    expect(mine.excludeFromDataFiles).toBe(true);
+    navHistory.undo();
+    expect("excludeFromDataFiles" in mine).toBe(false);
+    navHistory.redo();
+    expect(mine.excludeFromDataFiles).toBe(true);
+    layers.setExcludedFromDataFiles(mine.id, false);
+    expect("excludeFromDataFiles" in mine).toBe(false);
+  });
+});

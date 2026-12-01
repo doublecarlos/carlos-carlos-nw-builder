@@ -566,6 +566,9 @@ export function normalizeLayer(raw: unknown): Layer {
     name:
       typeof raw.name === "string" && raw.name.trim() ? raw.name : base.name,
     enabled: typeof raw.enabled === "boolean" ? raw.enabled : true,
+    ...(raw.excludeFromDataFiles === true
+      ? { excludeFromDataFiles: true as const }
+      : {}),
     overlay: normalizeLayerOverlay(raw.overlay),
     ...(downloaded ? { downloaded } : {}),
   };

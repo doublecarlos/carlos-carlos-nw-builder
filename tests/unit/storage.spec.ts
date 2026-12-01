@@ -173,6 +173,36 @@ describe("defaultLayer / normalizeLayer", () => {
     const layer = storage.normalizeLayer({ name: "My Layer" });
     expect(layer.name).toBe("My Layer");
   });
+
+  // The data-file flag is stored only when set, so a layer without it compares equal to a
+  // download made before the flag existed.
+  it("normalizeLayer keeps excludeFromDataFiles only when true", () => {
+    expect(
+      storage.normalizeLayer({ excludeFromDataFiles: true })
+        .excludeFromDataFiles,
+    ).toBe(true);
+    for (const value of [false, "yes", undefined])
+      expect(
+        "excludeFromDataFiles" in
+          storage.normalizeLayer({ excludeFromDataFiles: value }),
+      ).toBe(false);
+  });
+
+  // The flag is part of the layer, so a download or a bundle restores it as it was.
+  it("excludeFromDataFiles survives a layer download and a bundle", () => {
+    const layer = {
+      ...storage.defaultLayer("Mine"),
+      excludeFromDataFiles: true as const,
+    };
+    expect(
+      storage.parseLayerJson(storage.toLayerJson(layer)).layer
+        .excludeFromDataFiles,
+    ).toBe(true);
+    const bundle = storage.parseBundleJson(
+      storage.toBundleJson({ builds: [], layers: [layer] }),
+    ).bundle;
+    expect(bundle.layers[0]?.excludeFromDataFiles).toBe(true);
+  });
 });
 
 describe("loadAll (IDB)", () => {
