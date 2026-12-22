@@ -5166,6 +5166,21 @@
     ]
   },
   {
+    "id": "m34-ashen-orb-of-the-devourer",
+    "name": "M34 Ashen Orb of the Devourer",
+    "grants": [
+      {
+        "stats": {
+          "power_p": 0.009,
+          "acc_p": 0.009
+        },
+        "scale": {
+          "formula": "intervals(duration, 5, 10)"
+        }
+      }
+    ]
+  },
+  {
     "id": "m34-ashen-robes-of-the-devourer",
     "name": "M34 Bloodied Robes of the Devourer",
     "grants": [
@@ -5242,6 +5257,21 @@
       {
         "stats": {
           "strike_p": 0.086
+        }
+      }
+    ]
+  },
+  {
+    "id": "m34-ashen-staff-of-the-devourer",
+    "name": "M34 Ashen Staff of the Devourer",
+    "grants": [
+      {
+        "stats": {
+          "power_p": 0.008,
+          "out_healing_p": 0.008
+        },
+        "scale": {
+          "formula": "intervals(duration, 5, 10)"
         }
       }
     ]
@@ -5324,6 +5354,36 @@
         "stats": {
           "ca_p": 0.069,
           "movement": 0.06
+        }
+      }
+    ]
+  },
+  {
+    "id": "m34-bloodied-orb-of-the-devourer",
+    "name": "M34 Bloodied Orb of the Devourer",
+    "grants": [
+      {
+        "stats": {
+          "power_p": 0.008,
+          "acc_p": 0.008
+        },
+        "scale": {
+          "formula": "intervals(duration, 5, 10)"
+        }
+      }
+    ]
+  },
+  {
+    "id": "m34-critical-flow",
+    "name": "M34 Critical Flow",
+    "grants": [
+      {
+        "when": {
+          "toggle": "combat"
+        },
+        "stats": {
+          "strike_p": 0.045,
+          "recharge": 0.015
         }
       }
     ]

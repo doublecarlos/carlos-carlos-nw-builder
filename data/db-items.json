@@ -1391,6 +1391,27 @@
     "gameIds": ["Artifact_Apocalypsedagger_R5"]
   },
   {
+    "id": "arcane-avalanche",
+    "name": "Arcane Avalanche",
+    "filter": "mount",
+    "gameIds": ["Mount_M34_Arcane_Avalanche_Slots"],
+    "insigniaSlots": [
+      {
+        "shape": "barbed"
+      },
+      {
+        "shape": "barbed"
+      },
+      {
+        "universal": true
+      },
+      {
+        "universal": true,
+        "preferred": "illuminated"
+      }
+    ]
+  },
+  {
     "id": "arcane-presence",
     "name": "Arcane Presence",
     "filter": "class_feat",
@@ -8254,6 +8275,19 @@
     ]
   },
   {
+    "id": "m34-ashen-charm-of-the-devourer",
+    "name": "M34 Ashen Charm of the Devourer",
+    "filter": "gear_weapon_offhand",
+    "quality": "mythic",
+    "il": 6700,
+    "sev_p": 0.075,
+    "power": 4221,
+    "ca": 4824,
+    "combined_rating": 6030,
+    "gameIds": ["Secondary_M34_Controller_S-tier"],
+    "allowedClass": ["wizard"]
+  },
+  {
     "id": "m34-ashen-coif-of-the-devourer-2",
     "name": "M34 Molten Coif of the Devourer",
     "filter": "gear_head",
@@ -8356,6 +8390,19 @@
     ]
   },
   {
+    "id": "m34-ashen-emblem-of-the-devourer",
+    "name": "M34 Ashen Emblem of the Devourer",
+    "filter": "gear_weapon_offhand",
+    "quality": "mythic",
+    "il": 6700,
+    "strike_p": 0.075,
+    "ca": 4824,
+    "severity": 7236,
+    "combined_rating": 6030,
+    "gameIds": ["Secondary_M34_Devoted_S-tier"],
+    "allowedClass": ["cleric"]
+  },
+  {
     "id": "m34-ashen-hood-of-the-devourer",
     "name": "M34 Bloodied Hood of the Devourer",
     "filter": "gear_head",
@@ -8456,6 +8503,20 @@
       "m34-ashen-jerkin-of-the-devourer-2",
       "m34-dps-celestial-ashen-vestments"
     ]
+  },
+  {
+    "id": "m34-ashen-orb-of-the-devourer",
+    "name": "M34 Ashen Orb of the Devourer",
+    "filter": "gear_weapon_mainhand",
+    "quality": "mythic",
+    "il": 6700,
+    "power": 4221,
+    "acc": 7839,
+    "base_damage_flat": 200,
+    "combined_rating": 6030,
+    "gameIds": ["Primary_M34_Controller_S-tier"],
+    "allowedClass": ["wizard"],
+    "bonuses": ["m34-ashen-orb-of-the-devourer"]
   },
   {
     "id": "m34-ashen-robes-of-the-devourer",
@@ -8580,6 +8641,20 @@
     ]
   },
   {
+    "id": "m34-ashen-staff-of-the-devourer",
+    "name": "M34 Ashen Staff of the Devourer",
+    "filter": "gear_weapon_mainhand",
+    "quality": "mythic",
+    "il": 6700,
+    "power": 4221,
+    "strike": 7236,
+    "base_damage_flat": 200,
+    "combined_rating": 6030,
+    "gameIds": ["Primary_M34_Devoted_S-tier"],
+    "allowedClass": ["cleric"],
+    "bonuses": ["m34-ashen-staff-of-the-devourer"]
+  },
+  {
     "id": "m34-ashen-striders-of-the-devourer",
     "name": "M34 Bloodied Striders of the Devourer",
     "filter": "gear_boots",
@@ -8699,6 +8774,45 @@
       "m34-ashen-warboots-of-the-devourer-2",
       "m34-dps-celestial-ashen-vestments"
     ]
+  },
+  {
+    "id": "m34-blighted-arcanist-s-shirt-of-ythryn",
+    "name": "M34 Blighted Arcanist's Shirt of Ythryn",
+    "filter": "gear_shirt",
+    "quality": "epic",
+    "il": 4550,
+    "strike": 4095,
+    "severity": 4095,
+    "combined_rating": 4095,
+    "gameIds": ["Shirt_M34_Lightdps_B-tier"],
+    "bonuses": ["m34-critical-flow"]
+  },
+  {
+    "id": "m34-bloodied-charm-of-the-devourer",
+    "name": "M34 Bloodied Charm of the Devourer",
+    "filter": "gear_weapon_offhand",
+    "quality": "legendary",
+    "il": 6300,
+    "sev_p": 0.064,
+    "power": 3969,
+    "ca": 4536,
+    "combined_rating": 5670,
+    "gameIds": ["Secondary_M34_Controller_A-tier"],
+    "allowedClass": ["wizard"]
+  },
+  {
+    "id": "m34-bloodied-orb-of-the-devourer",
+    "name": "M34 Bloodied Orb of the Devourer",
+    "filter": "gear_weapon_mainhand",
+    "quality": "legendary",
+    "il": 6300,
+    "power": 3969,
+    "acc": 7371,
+    "base_damage_flat": 175,
+    "combined_rating": 5670,
+    "gameIds": ["Primary_M34_Controller_A-tier"],
+    "allowedClass": ["wizard"],
+    "bonuses": ["m34-bloodied-orb-of-the-devourer"]
   },
   {
     "id": "m34-boots-control-resist-800-to-4500",
@@ -8837,6 +8951,19 @@
     "combined_rating": 900,
     "gameIds": ["Pet_Jarlaxle_Player_Bonus"],
     "longDescription": "Jarlaxle companion power.",
+    "tags": ["companion_power:offense"]
+  },
+  {
+    "id": "magical-gift-the-cutlery-crew",
+    "name": "Magical Gift (The Cutlery Crew)",
+    "filter": "companion_power",
+    "quality": "celestial",
+    "il": 900,
+    "ca_p": 0.063,
+    "outgoing_damage": 0.027,
+    "combined_rating": 900,
+    "gameIds": ["Pet_M34_Thecutlerycrew_Player_Bonus"],
+    "longDescription": "The Cutlery Crew companion power.",
     "tags": ["companion_power:offense"]
   },
   {
