@@ -114,14 +114,14 @@
         "raceLeveling.race": "race-aasimar",
         "raceLeveling.raceAttributes1": "race-attributes-2-int",
         "raceLeveling.raceAttributes2": "race-attributes-2-dex",
-        "reinforcements.armorKit1": "severity-kit",
-        "reinforcements.armorKit2": "severity-kit",
-        "reinforcements.armorKit3": "severity-kit",
-        "reinforcements.armorKit4": "severity-kit",
-        "reinforcements.jewel1": "combat-advantage-jewel",
-        "reinforcements.jewel2": "combat-advantage-jewel",
-        "reinforcements.jewel3": "combat-advantage-jewel",
-        "reinforcements.jewel4": "combat-advantage-jewel"
+        "reinforcements.head": "severity-kit",
+        "reinforcements.armor": "severity-kit",
+        "reinforcements.arms": "severity-kit",
+        "reinforcements.boots": "severity-kit",
+        "reinforcements.neck": "combat-advantage-jewel",
+        "reinforcements.ring1": "combat-advantage-jewel",
+        "reinforcements.ring2": "combat-advantage-jewel",
+        "reinforcements.waist": "combat-advantage-jewel"
       },
       "assignments": {
         "boons.tier1": {

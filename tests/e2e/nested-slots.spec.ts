@@ -1,7 +1,7 @@
 // End-to-end coverage for nested slots (`parent`): a nested row renders right after its parent
 // with an indent guide, only while the parent holds a pick, keeps its parent on screen while
-// filtering, and can be authored in the slot form. Driven through the shipped gear slots, with
-// test items to fill them.
+// filtering, and can be authored in the slot form. Driven through shipped slots, with test
+// items to fill them.
 import { test, expect, type Page } from "@playwright/test";
 import {
   openBuilder,
@@ -18,12 +18,12 @@ import { importTestCatalog } from "./support/testCatalog";
 // The mainhand mod row needs an artifact weapon; the tag is the shipped slot's own rule.
 const ARTIFACT_MAINHAND_ID = "test-artifact-mainhand";
 const HEAD = "Test Nested Head";
-const SHIRT_ID = "test-nested-shirt";
+const ELIXIR_ID = "test-nested-elixir";
 
-/** The gear section's rendered row ids, top to bottom. */
-async function gearRowIds(page: Page): Promise<string[]> {
+/** A section's rendered row ids, top to bottom. */
+async function sectionRowIds(page: Page, section: string): Promise<string[]> {
   const keys = await page
-    .locator('[data-section-id="gear"] [data-cursor-key^="slot:"]')
+    .locator(`[data-section-id="${section}"] [data-cursor-key^="slot:"]`)
     .evaluateAll((rows) =>
       rows.map((row) => row.getAttribute("data-cursor-key") ?? ""),
     );
@@ -49,7 +49,7 @@ async function openArtifactMainhand(page: Page) {
 test("a weapon mod renders nested right after its weapon", async ({ page }) => {
   await openArtifactMainhand(page);
 
-  const ids = await gearRowIds(page);
+  const ids = await sectionRowIds(page, "gear");
   expect(ids.indexOf("gear.mainhandMod")).toBe(
     ids.indexOf("gear.mainhand") + 1,
   );
@@ -69,10 +69,10 @@ test("a reinforcement shows only while its gear piece is picked", async ({
     items: [{ id: "test-nested-head", name: HEAD, filter: "gear_head" }],
   });
   await ensureSectionExpanded(page, "gear");
-  await expect(slotRow(page, "reinforcements.armorKit1")).toHaveCount(0);
+  await expect(slotRow(page, "reinforcements.head")).toHaveCount(0);
 
   await chooseItem(page, "gear.head", HEAD);
-  await expect(slotRow(page, "reinforcements.armorKit1")).toBeVisible();
+  await expect(slotRow(page, "reinforcements.head")).toBeVisible();
 });
 
 test("filtering to a nested slot keeps its parent as context", async ({
@@ -93,6 +93,7 @@ test("filtering to a nested slot keeps its parent as context", async ({
   await expect(page.getByTestId("slot-filter-count")).toHaveText("1 match");
 });
 
+// Driven through two shipped slots that have no nested slots, as slots nest one level deep.
 test("nesting a slot in the slot form moves it under its parent", async ({
   page,
 }) => {
@@ -100,27 +101,35 @@ test("nesting a slot in the slot form moves it under its parent", async ({
   await addLayer(page);
   await layerRow(page, "Layer 1").locator(".nav-name").click();
   await openSlotsTab(page);
-  await page.locator(".editor-search").fill("Pants");
-  await page.locator(".editor-row", { hasText: "Pants" }).first().click();
+  await page.locator(".editor-search").fill("Potion");
+  await page
+    .locator(".editor-row", { has: page.getByText("Potion", { exact: true }) })
+    .click();
 
-  await chooseCombo(page.getByTestId("slot-parent-input"), "Shirt");
+  await chooseCombo(page.getByTestId("slot-parent-input"), "Elixir");
   await page.locator(".editor-search").fill("");
   await expect(
     page
-      .locator('[data-outline-key="slot:gear.pants"]')
+      .locator('[data-outline-key="slot:buffs.potion"]')
       .getByTestId("outline-nest-guide"),
   ).toHaveCount(1);
 
-  // The import opens its own build, with the shirt picked so its nested row shows.
+  // The import opens its own build, with the elixir picked so its nested row shows.
   await importTestCatalog(page, {
-    items: [{ id: SHIRT_ID, name: "Test Nested Shirt", filter: "gear_shirt" }],
-    choices: { "gear.shirt": SHIRT_ID },
+    items: [
+      {
+        id: ELIXIR_ID,
+        name: "Test Nested Elixir",
+        filter: "consumable_elixir",
+      },
+    ],
+    choices: { "buffs.elixir": ELIXIR_ID },
   });
-  await ensureSectionExpanded(page, "gear");
+  await ensureSectionExpanded(page, "buffs");
 
-  const ids = await gearRowIds(page);
-  expect(ids.indexOf("gear.pants")).toBe(ids.indexOf("gear.shirt") + 1);
+  const ids = await sectionRowIds(page, "buffs");
+  expect(ids.indexOf("buffs.potion")).toBe(ids.indexOf("buffs.elixir") + 1);
   await expect(
-    slotRow(page, "gear.pants").getByTestId("nest-guide"),
+    slotRow(page, "buffs.potion").getByTestId("nest-guide"),
   ).toHaveCount(1);
 });

@@ -4,6 +4,10 @@
 import { migrateClassToChoice } from "./class";
 import { migrateListSlots, migrateOverlayListSlots } from "./list-slots";
 import { migrateOccurrenceInputs } from "./occurrence-inputs";
+import {
+  migrateOverlayReinforcementSlots,
+  migrateReinforcementSlots,
+} from "./reinforcement-slots";
 import { migrateRetiredInputs } from "./retired-inputs";
 import {
   migrateOverlayScenarioFlags,
@@ -69,6 +73,11 @@ export const MIGRATIONS: readonly Migration[] = [
     name: "retired inputs",
     build: migrateRetiredInputs,
     // No overlay step: a preset cannot name the shared input, and the retired one is inert.
+  },
+  {
+    name: "reinforcement slots",
+    build: migrateReinforcementSlots,
+    overlay: migrateOverlayReinforcementSlots,
   },
 ];
 

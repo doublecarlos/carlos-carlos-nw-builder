@@ -284,11 +284,8 @@
       "label": "Race ability score",
       "defaultMaxCopies": 1
     },
-    "reinforcement_armor_kit": {
-      "label": "Armor reinforcement kit"
-    },
-    "reinforcement_jewel": {
-      "label": "Reinforcement jewel"
+    "reinforcement": {
+      "label": "Reinforcement"
     },
     "sturdy_collar": {
       "label": "Sturdy collar"
@@ -513,6 +510,33 @@
     },
     "region:wildspace": {
       "label": "Location: Wildspace"
+    },
+    "reinforcement:armor": {
+      "label": "Armor reinforcement"
+    },
+    "reinforcement:arms": {
+      "label": "Arms reinforcement"
+    },
+    "reinforcement:boots": {
+      "label": "Boots reinforcement"
+    },
+    "reinforcement:head": {
+      "label": "Head reinforcement"
+    },
+    "reinforcement:neck": {
+      "label": "Neck reinforcement"
+    },
+    "reinforcement:pants": {
+      "label": "Pants reinforcement"
+    },
+    "reinforcement:ring": {
+      "label": "Ring reinforcement"
+    },
+    "reinforcement:shirt": {
+      "label": "Shirt reinforcement"
+    },
+    "reinforcement:waist": {
+      "label": "Waist reinforcement"
     }
   }
 }
