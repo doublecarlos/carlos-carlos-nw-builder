@@ -284,14 +284,16 @@
       "label": "Reinforcements",
       "reason": "Not recorded in the game export.",
       "slotIds": [
-        "reinforcements.armorKit1",
-        "reinforcements.armorKit2",
-        "reinforcements.armorKit3",
-        "reinforcements.armorKit4",
-        "reinforcements.jewel1",
-        "reinforcements.jewel2",
-        "reinforcements.jewel3",
-        "reinforcements.jewel4"
+        "reinforcements.head",
+        "reinforcements.armor",
+        "reinforcements.arms",
+        "reinforcements.boots",
+        "reinforcements.neck",
+        "reinforcements.ring1",
+        "reinforcements.ring2",
+        "reinforcements.waist",
+        "reinforcements.shirt",
+        "reinforcements.pants"
       ]
     },
     {

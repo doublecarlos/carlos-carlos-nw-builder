@@ -18,6 +18,7 @@ const LEGACY = {
     "misc.misc4": "some-item",
     "options.location": "location-chult",
     "options.scenario#2": "enemy-type-boss",
+    "reinforcements.jewel2": "some-jewel",
   },
   values: { "misc.misc4": { power: 5, "proc:crit": 0.1 } },
   bonusValues: { "sword-coast-tactician-2": { input: { active: true } } },
@@ -25,8 +26,11 @@ const LEGACY = {
   listRows: { "options.scenario": 2 },
 };
 
-/** An overlay whose preset is in every retired shape an overlay step moves. */
+/** An overlay whose preset, item and slot are in every retired shape an overlay step moves. */
 const LEGACY_OVERLAY = catalog.normalizeOverlay({
+  items: {
+    kit: { id: "kit", name: "Kit", filter: "reinforcement_armor_kit" },
+  },
   sectionPresets: {
     p: {
       id: "p",

@@ -1202,10 +1202,16 @@
   {
     "id": "accuracy-kit",
     "name": "Major Accuracy Armor Kit +1",
-    "filter": "reinforcement_armor_kit",
+    "filter": "reinforcement",
     "quality": "epic",
     "il": 44,
-    "acc": 880
+    "acc": 880,
+    "tags": [
+      "reinforcement:head",
+      "reinforcement:armor",
+      "reinforcement:arms",
+      "reinforcement:boots"
+    ]
   },
   {
     "id": "accursed-resolve",
@@ -3176,10 +3182,11 @@
   {
     "id": "combat-advantage-jewel",
     "name": "Major Combat Advantage Jewel +1",
-    "filter": "reinforcement_jewel",
+    "filter": "reinforcement",
     "quality": "epic",
     "il": 44,
-    "ca": 880
+    "ca": 880,
+    "tags": ["reinforcement:neck", "reinforcement:ring", "reinforcement:waist"]
   },
   {
     "id": "combat-superiority",
@@ -3326,10 +3333,16 @@
   {
     "id": "crit-strike-kit",
     "name": "Major Critical Strike Armor Kit +1",
-    "filter": "reinforcement_armor_kit",
+    "filter": "reinforcement",
     "quality": "epic",
     "il": 44,
-    "strike": 880
+    "strike": 880,
+    "tags": [
+      "reinforcement:head",
+      "reinforcement:armor",
+      "reinforcement:arms",
+      "reinforcement:boots"
+    ]
   },
   {
     "id": "critical-burn",
@@ -3447,10 +3460,16 @@
   {
     "id": "defense-kit",
     "name": "Major Defense Armor Kit +1",
-    "filter": "reinforcement_armor_kit",
+    "filter": "reinforcement",
     "quality": "epic",
     "il": 44,
-    "defense": 880
+    "defense": 880,
+    "tags": [
+      "reinforcement:head",
+      "reinforcement:armor",
+      "reinforcement:arms",
+      "reinforcement:boots"
+    ]
   },
   {
     "id": "demogorgon-s-reach",
@@ -8850,42 +8869,62 @@
   {
     "id": "major-awareness-jewel-1",
     "name": "Major Awareness Jewel +1",
-    "filter": "reinforcement_jewel",
+    "filter": "reinforcement",
     "quality": "epic",
     "il": 44,
-    "awareness": 880
+    "awareness": 880,
+    "tags": ["reinforcement:neck", "reinforcement:ring", "reinforcement:waist"]
   },
   {
     "id": "major-critical-avoidance-armor-kit-1",
     "name": "Major Critical Avoidance Armor Kit +1",
-    "filter": "reinforcement_armor_kit",
+    "filter": "reinforcement",
     "quality": "epic",
     "il": 44,
-    "crit_avoid": 880
+    "crit_avoid": 880,
+    "tags": [
+      "reinforcement:head",
+      "reinforcement:armor",
+      "reinforcement:arms",
+      "reinforcement:boots"
+    ]
   },
   {
     "id": "major-deflection-armor-kit-1",
     "name": "Major Deflection Armor Kit +1",
-    "filter": "reinforcement_armor_kit",
+    "filter": "reinforcement",
     "quality": "epic",
     "il": 44,
-    "deflect": 880
+    "deflect": 880,
+    "tags": [
+      "reinforcement:head",
+      "reinforcement:armor",
+      "reinforcement:arms",
+      "reinforcement:boots"
+    ]
   },
   {
     "id": "major-hit-points-armor-kit-1",
     "name": "Major Hit Points Armor Kit +1",
-    "filter": "reinforcement_armor_kit",
+    "filter": "reinforcement",
     "quality": "epic",
     "il": 44,
-    "hit_points": 3520
+    "hit_points": 3520,
+    "tags": [
+      "reinforcement:head",
+      "reinforcement:armor",
+      "reinforcement:arms",
+      "reinforcement:boots"
+    ]
   },
   {
     "id": "major-stamina-regeneration-jewel-1",
     "name": "Major Stamina Regeneration Jewel +1",
-    "filter": "reinforcement_jewel",
+    "filter": "reinforcement",
     "quality": "epic",
     "il": 44,
-    "stamina_regen": 0.022
+    "stamina_regen": 0.022,
+    "tags": ["reinforcement:neck", "reinforcement:ring", "reinforcement:waist"]
   },
   {
     "id": "marco-s",
@@ -9598,10 +9637,16 @@
   {
     "id": "power-kit",
     "name": "Major Power Armor Kit +1",
-    "filter": "reinforcement_armor_kit",
+    "filter": "reinforcement",
     "quality": "epic",
     "il": 44,
-    "power": 880
+    "power": 880,
+    "tags": [
+      "reinforcement:head",
+      "reinforcement:armor",
+      "reinforcement:arms",
+      "reinforcement:boots"
+    ]
   },
   {
     "id": "power-m32-600-to-3200",
@@ -10480,10 +10525,16 @@
   {
     "id": "severity-kit",
     "name": "Major Critical Severity Armor Kit +1",
-    "filter": "reinforcement_armor_kit",
+    "filter": "reinforcement",
     "quality": "epic",
     "il": 44,
-    "severity": 880
+    "severity": 880,
+    "tags": [
+      "reinforcement:head",
+      "reinforcement:armor",
+      "reinforcement:arms",
+      "reinforcement:boots"
+    ]
   },
   {
     "id": "shatter-strike",

@@ -500,11 +500,11 @@
           "filter": "gear_head"
         },
         {
-          "id": "reinforcements.armorKit1",
+          "id": "reinforcements.head",
           "label": "Head reinforcement",
           "rowLabel": "Reinforcement",
           "type": "item_picker",
-          "filter": "reinforcement_armor_kit",
+          "tags": ["reinforcement:head"],
           "parent": "gear.head"
         },
         {
@@ -526,11 +526,11 @@
           "filter": "gear_armor"
         },
         {
-          "id": "reinforcements.armorKit2",
+          "id": "reinforcements.armor",
           "label": "Armor reinforcement",
           "rowLabel": "Reinforcement",
           "type": "item_picker",
-          "filter": "reinforcement_armor_kit",
+          "tags": ["reinforcement:armor"],
           "parent": "gear.armor"
         },
         {
@@ -552,11 +552,11 @@
           "filter": "gear_arms"
         },
         {
-          "id": "reinforcements.armorKit3",
+          "id": "reinforcements.arms",
           "label": "Arms reinforcement",
           "rowLabel": "Reinforcement",
           "type": "item_picker",
-          "filter": "reinforcement_armor_kit",
+          "tags": ["reinforcement:arms"],
           "parent": "gear.arms"
         },
         {
@@ -627,11 +627,11 @@
           "filter": "gear_boots"
         },
         {
-          "id": "reinforcements.armorKit4",
+          "id": "reinforcements.boots",
           "label": "Boots reinforcement",
           "rowLabel": "Reinforcement",
           "type": "item_picker",
-          "filter": "reinforcement_armor_kit",
+          "tags": ["reinforcement:boots"],
           "parent": "gear.boots"
         },
         {
@@ -657,11 +657,11 @@
           "filter": "gear_neck"
         },
         {
-          "id": "reinforcements.jewel1",
+          "id": "reinforcements.neck",
           "label": "Neck reinforcement",
           "rowLabel": "Reinforcement",
           "type": "item_picker",
-          "filter": "reinforcement_jewel",
+          "tags": ["reinforcement:neck"],
           "parent": "gear.neck"
         },
         {
@@ -671,11 +671,11 @@
           "filter": "gear_ring"
         },
         {
-          "id": "reinforcements.jewel2",
+          "id": "reinforcements.ring1",
           "label": "Ring 1 reinforcement",
           "rowLabel": "Reinforcement",
           "type": "item_picker",
-          "filter": "reinforcement_jewel",
+          "tags": ["reinforcement:ring"],
           "parent": "gear.ring1"
         },
         {
@@ -685,11 +685,11 @@
           "filter": "gear_ring"
         },
         {
-          "id": "reinforcements.jewel3",
+          "id": "reinforcements.ring2",
           "label": "Ring 2 reinforcement",
           "rowLabel": "Reinforcement",
           "type": "item_picker",
-          "filter": "reinforcement_jewel",
+          "tags": ["reinforcement:ring"],
           "parent": "gear.ring2"
         },
         {
@@ -698,11 +698,11 @@
           "filter": "gear_waist"
         },
         {
-          "id": "reinforcements.jewel4",
+          "id": "reinforcements.waist",
           "label": "Waist reinforcement",
           "rowLabel": "Reinforcement",
           "type": "item_picker",
-          "filter": "reinforcement_jewel",
+          "tags": ["reinforcement:waist"],
           "parent": "gear.waist"
         },
         {
@@ -711,9 +711,25 @@
           "filter": "gear_shirt"
         },
         {
+          "id": "reinforcements.shirt",
+          "label": "Shirt reinforcement",
+          "rowLabel": "Reinforcement",
+          "type": "item_picker",
+          "tags": ["reinforcement:shirt"],
+          "parent": "gear.shirt"
+        },
+        {
           "id": "gear.pants",
           "type": "item_picker",
           "filter": "gear_pants"
+        },
+        {
+          "id": "reinforcements.pants",
+          "label": "Pants reinforcement",
+          "rowLabel": "Reinforcement",
+          "type": "item_picker",
+          "tags": ["reinforcement:pants"],
+          "parent": "gear.pants"
         }
       ]
     },

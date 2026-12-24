@@ -611,10 +611,10 @@ test.describe("separator slots", () => {
     await openBuilder(page);
     await importTestHead(page, [BOOTS]);
     await chooseItem(page, "gear.boots", BOOTS.name);
-    await parkCursorOnRow(page, "reinforcements.armorKit4");
+    await parkCursorOnRow(page, "reinforcements.boots");
     await expect(cursorRow(page)).toHaveAttribute(
       "data-cursor-key",
-      "slot:reinforcements.armorKit4",
+      "slot:reinforcements.boots",
     );
 
     await page.keyboard.press("ArrowDown");
